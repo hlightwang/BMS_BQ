@@ -1,0 +1,39 @@
+# Keil输出目录
+BMS_V1.0/
+Objects/
+Listings/
+
+# Keil编译产物
+*.o
+*.obj
+*.elf
+*.bin
+*.hex
+*.map
+*.lst
+*.d
+*.axf
+*.iex
+*.dep
+*.dbg
+*.crf
+*.lnp
+
+# 只忽略Keil编译报告
+*.build_log.htm
+
+# Keil个人配置
+*.uvgui.*
+*.uvguix.*
+
+# VS Code与插件日志
+.vscode/*.log
+.vscode/*.log.lock
+.vscode/settings.local.json
+
+# 本地工具配置
+.claude/settings.local.json
+
+# 临时文件
+*.bak
+*.tmp
