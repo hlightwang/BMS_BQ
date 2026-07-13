@@ -1,0 +1,5 @@
+Load "BMS_V1.0\\BMS_V3_0.axf" 
+_____^
+*** error 56: cannot open file
+Error: Flash Download failed  -  Could not load file 'BMS_V1.0\BMS_V3_0.axf'
+Flash Load finished at 22:09:40

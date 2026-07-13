@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BMS V3.0 代码结构分析</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --ink: #1d2733;
+      --muted: #657386;
+      --line: #d9e0ea;
+      --blue: #1f6feb;
+      --green: #1f883d;
+      --orange: #b35c00;
+      --red: #c93636;
+      --code: #101828;
+      --soft-blue: #eaf2ff;
+      --soft-green: #eaf7ef;
+      --soft-orange: #fff4e5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Microsoft YaHei", "Segoe UI", Arial, sans-serif;
+      line-height: 1.68;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 22px 56px; }
+    header {
+      padding: 34px 34px 28px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 10px 30px rgba(31, 41, 55, 0.06);
+    }
+    h1 { margin: 0 0 10px; font-size: 32px; letter-spacing: 0; }
+    h2 { margin: 0 0 18px; font-size: 22px; border-bottom: 2px solid var(--line); padding-bottom: 10px; }
+    h3 { margin: 22px 0 10px; font-size: 17px; color: var(--blue); }
+    p { margin: 8px 0; }
+    a { color: var(--blue); text-decoration: none; }
+    .subtitle { color: var(--muted); font-size: 15px; }
+    .meta {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(130px, 1fr));
+      gap: 12px;
+      margin-top: 22px;
+    }
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      background: #fbfcff;
+      min-height: 86px;
+    }
+    .metric strong { display: block; font-size: 22px; margin-bottom: 4px; }
+    .metric span { color: var(--muted); font-size: 13px; }
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 18px 0;
+      padding: 12px;
+      background: rgba(245, 247, 251, 0.92);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+    nav a {
+      padding: 7px 10px;
+      border-radius: 6px;
+      color: var(--ink);
+      background: var(--panel);
+      border: 1px solid var(--line);
+      font-size: 13px;
+    }
+    section {
+      margin-top: 18px;
+      padding: 26px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .card {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcff;
+    }
+    .card h3 { margin-top: 0; }
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--muted);
+      margin: 2px 4px 2px 0;
+      white-space: nowrap;
+    }
+    .tag.ok { color: var(--green); background: var(--soft-green); border-color: #b8e1c4; }
+    .tag.warn { color: var(--orange); background: var(--soft-orange); border-color: #f0cf9c; }
+    .tag.info { color: var(--blue); background: var(--soft-blue); border-color: #c9dcff; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14px; }
+    th, td { border: 1px solid var(--line); padding: 10px 12px; vertical-align: top; }
+    th { background: #eef3f9; text-align: left; }
+    code, pre {
+      font-family: Consolas, "Cascadia Code", monospace;
+      background: #f0f3f8;
+      border-radius: 5px;
+    }
+    code { padding: 2px 5px; }
+    pre {
+      overflow-x: auto;
+      padding: 14px 16px;
+      color: #e6edf3;
+      background: var(--code);
+      border: 1px solid #263244;
+      line-height: 1.55;
+    }
+    .layer {
+      display: grid;
+      grid-template-columns: 190px 1fr;
+      gap: 12px;
+      align-items: stretch;
+      margin: 10px 0;
+    }
+    .layer .name {
+      padding: 14px;
+      border-radius: 8px;
+      color: #fff;
+      font-weight: 700;
+      background: var(--blue);
+    }
+    .layer .desc {
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcff;
+    }
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin: 14px 0;
+    }
+    .flow span {
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: var(--soft-blue);
+      border: 1px solid #c9dcff;
+      font-size: 14px;
+    }
+    .flow b { color: var(--muted); }
+    .note {
+      border-left: 4px solid var(--blue);
+      background: var(--soft-blue);
+      padding: 12px 14px;
+      border-radius: 0 8px 8px 0;
+      margin: 12px 0;
+    }
+    .note.warn { border-color: var(--orange); background: var(--soft-orange); }
+    .note.danger { border-color: var(--red); background: #fff0f0; }
+    ul { margin: 8px 0 8px 20px; padding: 0; }
+    li { margin: 5px 0; }
+    footer { color: var(--muted); margin-top: 18px; font-size: 13px; text-align: center; }
+    @media (max-width: 860px) {
+      .meta, .grid, .cards { grid-template-columns: 1fr; }
+      .layer { grid-template-columns: 1fr; }
+      header, section { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>BMS V3.0 代码结构分析</h1>
+      <p class="subtitle">基于 <code>BMS_V1.0.uvprojx</code>、<code>BMS_V3_0.build_log.htm</code>、<code>BMS_V3_0.map</code> 以及源码目录 <code>../Application</code>、<code>../BMS</code>、<code>../Core</code> 生成。</p>
+      <div class="meta">
+        <div class="metric"><strong>STM32F103C8</strong><span>目标芯片 / Cortex-M3</span></div>
+        <div class="metric"><strong>FreeRTOS</strong><span>任务调度与软件定时器</span></div>
+        <div class="metric"><strong>41</strong><span>Application/BMS/Core 下 C/H 文件数</span></div>
+        <div class="metric"><strong>3680</strong><span>Application/BMS/Core 代码行数</span></div>
+      </div>
+    </header>
+
+    <nav>
+      <a href="#summary">总体结论</a>
+      <a href="#tree">目录结构</a>
+      <a href="#layers">分层架构</a>
+      <a href="#boot">启动流程</a>
+      <a href="#tasks">RTOS 任务</a>
+      <a href="#modules">模块职责</a>
+      <a href="#dataflow">数据流</a>
+      <a href="#build">构建信息</a>
+      <a href="#risks">风险点</a>
+    </nav>
+
+    <section id="summary">
+      <h2>总体结论</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>工程类型</h3>
+          <p>这是一个 Keil MDK-ARM 工程，目标为 <code>BMS_V3.0</code>，输出名 <code>BMS_V3_0</code>，使用 STM32 HAL、CMSIS、FreeRTOS 和自定义 BMS 业务模块。</p>
+          <p><span class="tag info">USE_HAL_DRIVER</span><span class="tag info">STM32F103xB</span><span class="tag info">HEX 输出开启</span></p>
+        </div>
+        <div class="card">
+          <h3>业务主线</h3>
+          <p>BMS 业务围绕 BQ769x0 采样芯片展开：软件 I2C 读写寄存器，采集 5 节电芯电压、总压、电流、温度，再完成监测、SOC 分析、充放电控制、均衡控制和串口上报。</p>
+        </div>
+        <div class="card">
+          <h3>当前构建状态</h3>
+          <p>最近一次构建成功：<code>0 Error(s), 15 Warning(s)</code>。程序大小为 <code>Code=22124</code>、<code>RO=372</code>、<code>RW=528</code>、<code>ZI=13792</code>。</p>
+          <p><span class="tag ok">可生成 HEX</span><span class="tag warn">存在编码与换行警告</span></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="tree">
+      <h2>目录结构</h2>
+      <pre>工程根目录: BMS_V3.0 - 副本
+├─ Application/              应用层任务创建与部分调试任务
+│  ├─ Application.c
+│  └─ Application.h
+├─ BMS/
+│  ├─ Core/                  BMS 业务核心：监控、分析、能量管理、上报、工具
+│  ├─ Hal/                   BMS 抽象层：通信、采样、控制、保护配置
+│  └─ Drive/                 芯片驱动：BQ769x0、软件 I2C、NTC/OCV 转换、调试输出
+├─ Core/                     STM32CubeMX 生成入口、GPIO、USART、中断、系统时钟
+├─ Drivers/                  STM32 HAL 与 CMSIS
+├─ FreeRtos/                 FreeRTOS 内核、portable、include
+└─ MDK-ARM/                  Keil 工程、启动文件、编译产物、map/build log</pre>
+
+      <table>
+        <thead><tr><th>工程分组</th><th>关键文件</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>Application/User/Core</td><td><code>main.c</code>、<code>gpio.c</code>、<code>usart.c</code>、<code>stm32f1xx_it.c</code></td><td>芯片初始化、外设初始化、中断入口。</td></tr>
+          <tr><td>Application</td><td><code>Application.c</code></td><td>创建 FreeRTOS 任务和均衡软件定时器。</td></tr>
+          <tr><td>BMS/Core</td><td><code>bms_monitor.c</code>、<code>bms_analysis.c</code>、<code>bms_energy.c</code>、<code>bms_info.c</code></td><td>业务逻辑核心。</td></tr>
+          <tr><td>BMS/Hal</td><td><code>bms_hal_monitor.c</code>、<code>bms_hal_control.c</code>、<code>bms_hal_config.c</code>、<code>bms_hal_comm.c</code></td><td>将业务层与 BQ769x0 驱动隔离。</td></tr>
+          <tr><td>BMS/Driver</td><td><code>dri_soft_i2c.c</code>、<code>dri_soft_i2c_bq769x0.c</code>、<code>trans_ntc_ocv.c</code></td><td>软件 I2C、BQ769x0 寄存器读写、温度/SOC 查表转换。</td></tr>
+          <tr><td>FreeRtos</td><td><code>tasks.c</code>、<code>queue.c</code>、<code>timers.c</code>、<code>heap_4.c</code></td><td>RTOS 调度、队列、软件定时器、动态内存。</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="layers">
+      <h2>分层架构</h2>
+      <div class="layer">
+        <div class="name">应用调度层</div>
+        <div class="desc"><code>Application.c</code> 创建任务、软件定时器并启动调度器。它不直接做复杂业务，而是把任务入口交给 BMS Core。</div>
+      </div>
+      <div class="layer">
+        <div class="name">BMS Core</div>
+        <div class="desc">处理监测数据、SOC、容量校正、系统模式、均衡决策、串口上报帧。主要共享数据为 <code>BMS_GlobalParam</code>、<code>BMS_MonitorData</code>、<code>BMS_AnalysisData</code>、<code>BMS_EnergyData</code>。</div>
+      </div>
+      <div class="layer">
+        <div class="name">BMS HAL</div>
+        <div class="desc">封装采样、控制、配置和串口命令接收。例如 Core 调用 <code>BMS_Hal_ControlCharge()</code>，HAL 再调用 BQ769x0 驱动写寄存器。</div>
+      </div>
+      <div class="layer">
+        <div class="name">芯片驱动层</div>
+        <div class="desc"><code>dri_soft_i2c_bq769x0.c</code> 管理 BQ769x0 初始化、寄存器读写、采样换算、充放电 MOS、均衡寄存器。<code>dri_soft_i2c.c</code> 提供 bit-bang I2C 时序。</div>
+      </div>
+      <div class="layer">
+        <div class="name">平台层</div>
+        <div class="desc">STM32 HAL、GPIO、USART、SysTick、启动文件和 FreeRTOS 移植层。</div>
+      </div>
+    </section>
+
+    <section id="boot">
+      <h2>启动流程</h2>
+      <div class="flow">
+        <span>Reset_Handler</span><b>→</b>
+        <span>main()</span><b>→</b>
+        <span>HAL_Init()</span><b>→</b>
+        <span>SystemClock_Config()</span><b>→</b>
+        <span>MX_GPIO_Init()</span><b>→</b>
+        <span>MX_USART1_UART_Init()</span><b>→</b>
+        <span>App_freeRtos_Start()</span><b>→</b>
+        <span>vTaskStartScheduler()</span>
+      </div>
+      <p><code>SystemClock_Config()</code> 使用 HSE，PLL 倍频 9，典型目标系统时钟为 72 MHz；APB1 二分频，APB2 不分频。</p>
+      <div class="note warn">
+        <strong>注意：</strong><code>BMS_HAL_COMM_Init()</code> 已实现 USART1 单字节中断接收，但在当前 <code>main.c</code> 和 <code>Application.c</code> 中没有看到调用。如果需要串口命令 1~6 生效，应确认是否在别处调用，或在 <code>MX_USART1_UART_Init()</code> 后启用。
+      </div>
+    </section>
+
+    <section id="tasks">
+      <h2>FreeRTOS 任务与定时器</h2>
+      <table>
+        <thead><tr><th>任务/定时器</th><th>入口</th><th>周期/触发</th><th>优先级</th><th>职责</th></tr></thead>
+        <tbody>
+          <tr><td>电池监控任务</td><td><code>BMS_BatteryMonitorTaskEntry</code></td><td>1000 ms</td><td>2</td><td>初始化 BQ769x0；周期读取电芯、总压、电流、温度；根据电流判断充电/放电/待机模式。</td></tr>
+          <tr><td>SOC 分析任务</td><td><code>BMS_AnalysisTaskEntry</code></td><td>1000 ms</td><td>2</td><td>计算压差、平均电压、最高/最低电压、实时功率；先用 OCV 估算 SOC，随后切换到安时积分。</td></tr>
+          <tr><td>能量管理任务</td><td><code>BMS_EnergyManageTaskEntry</code></td><td>1000 ms</td><td>2</td><td>处理串口命令对应的充放电开关；根据电压排序结果执行电芯均衡策略。</td></tr>
+          <tr><td>信息上报任务</td><td><code>BMS_InfoSendTaskEntry</code></td><td>启动延时 2000 ms，之后 500 ms</td><td>1</td><td>通过 USART1 上报 32 字节 BMS 数据帧。</td></tr>
+          <tr><td>均衡软件定时器</td><td><code>BMS_BlanceTimerEntry</code></td><td>单次触发，周期由 <code>BALANCE_CYCLE_TIME</code> 决定</td><td>RTOS Timer</td><td>关闭均衡 MOS、清空均衡记录、重新开始均衡等待窗口。</td></tr>
+        </tbody>
+      </table>
+      <div class="note">
+        <strong>当前未启用：</strong><code>Cell_task</code>、<code>Temp_task</code>、<code>Soc_task</code> 仍在 <code>Application.c</code> 中保留，但创建语句被注释。它们更像早期调试任务，当前功能已并入监控与分析任务。
+      </div>
+    </section>
+
+    <section id="modules">
+      <h2>核心模块职责</h2>
+      <div class="cards">
+        <div class="card">
+          <h3>bms_monitor</h3>
+          <p>维护全局系统状态和采样数据。调用 HAL 读取 BQ769x0 数据，并把电芯电压排序到 <code>ProcessCellVoltage</code>，供压差分析和均衡选择使用。</p>
+          <p><span class="tag">模式判定</span><span class="tag">采样调度</span><span class="tag">电压排序</span></p>
+        </div>
+        <div class="card">
+          <h3>bms_analysis</h3>
+          <p>计算最大压差、平均电压、最高/最低电压、功率、SOC 与可用容量。前 20 个周期偏向 OCV，之后进行安时积分。</p>
+          <p><span class="tag">SOC</span><span class="tag">容量校正</span><span class="tag">功率</span></p>
+        </div>
+        <div class="card">
+          <h3>bms_energy</h3>
+          <p>处理串口命令标志 <code>ReceiveUartFlag</code>，控制充电、放电和均衡。均衡逻辑会避免相邻电芯同时均衡，并使用软件定时器控制均衡周期。</p>
+          <p><span class="tag">充电 MOS</span><span class="tag">放电 MOS</span><span class="tag">均衡</span></p>
+        </div>
+        <div class="card">
+          <h3>bms_info</h3>
+          <p>封装 32 字节上报帧：帧头 <code>A5 5A</code>，命令 <code>01</code>，数据区 25 字节，XOR 校验，帧尾 <code>0D 0A</code>。</p>
+          <p><span class="tag">USART1</span><span class="tag">数据帧</span><span class="tag">XOR</span></p>
+        </div>
+        <div class="card">
+          <h3>bms_hal</h3>
+          <p>把业务动作转换成驱动接口：采样、保护参数配置、充放电控制、均衡控制和串口命令接收。</p>
+          <p><span class="tag">抽象层</span><span class="tag">命令入口</span><span class="tag">寄存器封装</span></p>
+        </div>
+        <div class="card">
+          <h3>BQ769x0 驱动</h3>
+          <p>负责芯片唤醒、初始化、Gain/Offset 读取、OV/UV/OCD/SCD 配置、采样换算、CHG/DSG 控制与 Cell Balance 寄存器写入。</p>
+          <p><span class="tag">软件 I2C</span><span class="tag">BQ769x0</span><span class="tag">NTC/OCV</span></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="dataflow">
+      <h2>数据流与控制流</h2>
+      <h3>采样数据流</h3>
+      <div class="flow">
+        <span>BQ769x0 寄存器</span><b>→</b>
+        <span>软件 I2C</span><b>→</b>
+        <span>BQ769_SampleData</span><b>→</b>
+        <span>BMS_MonitorData</span><b>→</b>
+        <span>BMS_AnalysisData / BMS_EnergyData</span><b>→</b>
+        <span>UART 上报</span>
+      </div>
+      <h3>充放电与均衡控制流</h3>
+      <div class="flow">
+        <span>USART1 字符命令</span><b>→</b>
+        <span>ReceiveUartFlag</span><b>→</b>
+        <span>BMS_EnergyModeManage</span><b>→</b>
+        <span>BMS HAL Control</span><b>→</b>
+        <span>BQ769x0 SYS_CTRL2 / CELLBAL</span>
+      </div>
+      <table>
+        <thead><tr><th>关键全局数据</th><th>定义位置</th><th>用途</th></tr></thead>
+        <tbody>
+          <tr><td><code>BMS_GlobalParam</code></td><td><code>bms_monitor.c</code></td><td>系统模式、充电开关、放电开关、均衡使能状态。</td></tr>
+          <tr><td><code>BMS_MonitorData</code></td><td><code>bms_monitor.c</code></td><td>原始电芯电压、排序后的电芯电压、温度等监测数据。</td></tr>
+          <tr><td><code>BMS_AnalysisData</code></td><td><code>bms_analysis.c</code></td><td>SOC、容量、压差、平均电压、最高/最低电压和实时功率。</td></tr>
+          <tr><td><code>BMS_EnergyData</code></td><td><code>bms_energy.c</code></td><td>均衡起始电压、均衡差压、均衡周期、均衡电芯位图。</td></tr>
+          <tr><td><code>BQ769_SampleData</code></td><td><code>dri_soft_i2c_bq769x0.c</code></td><td>BQ769x0 直接采样值缓存。</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="build">
+      <h2>构建与内存信息</h2>
+      <table>
+        <thead><tr><th>项目</th><th>值</th></tr></thead>
+        <tbody>
+          <tr><td>IDE</td><td>μVision V5.40.0.0</td></tr>
+          <tr><td>工具链</td><td>MDK-ARM Plus 5.40.0.3，ArmCC V5.06 update 6 build 750</td></tr>
+          <tr><td>目标</td><td><code>BMS_V3.0</code></td></tr>
+          <tr><td>输出</td><td><code>BMS_V1.0/BMS_V3_0.axf</code>、<code>BMS_V1.0/BMS_V3_0.hex</code></td></tr>
+          <tr><td>程序大小</td><td><code>Code=22124</code>，<code>RO-data=372</code>，<code>RW-data=528</code>，<code>ZI-data=13792</code></td></tr>
+          <tr><td>Flash 区域</td><td><code>0x08000000</code>，大小 <code>0x00010000</code>，即 64 KB</td></tr>
+          <tr><td>RAM 区域</td><td><code>0x20000000</code>，大小 <code>0x00005000</code>，即 20 KB</td></tr>
+          <tr><td>构建结果</td><td><span class="tag ok">0 Error(s)</span><span class="tag warn">15 Warning(s)</span></td></tr>
+        </tbody>
+      </table>
+      <div class="note warn">
+        主要警告来自两个方向：多个文件缺少文件末尾换行；<code>Application.c</code> 存在 invalid multibyte character sequence。后者说明源码编码与编译器当前解析编码不一致，建议统一保存为 Keil/ARMCC 可识别的编码，或避免在 C 字符串中直接放中文。
+      </div>
+    </section>
+
+    <section id="risks">
+      <h2>代码结构风险点与建议</h2>
+      <table>
+        <thead><tr><th>级别</th><th>位置</th><th>问题</th><th>建议</th></tr></thead>
+        <tbody>
+          <tr><td><span class="tag warn">中</span></td><td><code>bms_hal_comm.c</code></td><td>串口接收初始化函数存在，但当前启动流程未看到调用，命令控制可能不会启动。</td><td>在 <code>MX_USART1_UART_Init()</code> 后调用 <code>BMS_HAL_COMM_Init()</code>，并确认 USART1 中断已开启。</td></tr>
+          <tr><td><span class="tag warn">中</span></td><td><code>Application.c</code> 与部分 BMS 文件</td><td>源码中存在中文乱码或编译器多字节字符警告。</td><td>统一文件编码；调试输出建议先使用 ASCII 或确认编译器编码设置。</td></tr>
+          <tr><td><span class="tag warn">中</span></td><td><code>BMS_BatteryMonitorTaskEntry</code></td><td>任务入口每次启动会初始化 BQ769x0；如果后续恢复 <code>Cell_task</code>，可能出现重复初始化。</td><td>把 BQ769x0 初始化收敛到单一初始化阶段，或加状态保护。</td></tr>
+          <tr><td><span class="tag info">低</span></td><td><code>BMS_MonitorBattery</code></td><td>采样计数每 1000 ms 增加，但多个采样周期配置为 250 ms，因此实际都按 1000 ms 采样。</td><td>若需要 250 ms 采样，应提高监控任务频率或用独立定时器。</td></tr>
+          <tr><td><span class="tag info">低</span></td><td><code>BMS_INFO_SendData</code></td><td>SOC 上报使用 <code>SOCMin</code>，而安时积分结果在 <code>SOC0</code>。</td><td>确认协议期望：若要上报动态 SOC，可能需要根据状态选择 <code>SOC0</code> 或 <code>SOCMin</code>。</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <footer>
+      生成时间：2026-07-03；来源：当前工作区 MDK 工程与上级源码目录。
+    </footer>
+  </div>
+</body>
+</html>

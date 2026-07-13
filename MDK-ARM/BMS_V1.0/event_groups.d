@@ -1,0 +1,15 @@
+bms_v1.0\event_groups.o: ..\FreeRtos\event_groups.c
+bms_v1.0\event_groups.o: D:\KeilArm\ARM\ARMCC\Bin\..\include\stdlib.h
+bms_v1.0\event_groups.o: ../FreeRtos/include/FreeRTOS.h
+bms_v1.0\event_groups.o: D:\KeilArm\ARM\ARMCC\Bin\..\include\stddef.h
+bms_v1.0\event_groups.o: D:\KeilArm\ARM\ARMCC\Bin\..\include\stdint.h
+bms_v1.0\event_groups.o: ../FreeRtos/FreeRTOSConfig.h
+bms_v1.0\event_groups.o: ../FreeRtos/include/projdefs.h
+bms_v1.0\event_groups.o: ../FreeRtos/include/portable.h
+bms_v1.0\event_groups.o: ../FreeRtos/include/deprecated_definitions.h
+bms_v1.0\event_groups.o: ../FreeRtos/portable/portmacro.h
+bms_v1.0\event_groups.o: ../FreeRtos/include/mpu_wrappers.h
+bms_v1.0\event_groups.o: ../FreeRtos/include/task.h
+bms_v1.0\event_groups.o: ../FreeRtos/include/list.h
+bms_v1.0\event_groups.o: ../FreeRtos/include/timers.h
+bms_v1.0\event_groups.o: ../FreeRtos/include/event_groups.h

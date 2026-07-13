@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(Get-Item \"C:\\\\Users\\\\wangm\\\\.claude\\\\projects\\\\d--Document-2026----BMS-------BMS-V3-0------MDK-ARM\\\\9d06bf16-7c75-4575-8700-35fa506fb914.jsonl\", \"C:\\\\Users\\\\wangm\\\\.claude\\\\projects\\\\C--Users-wangm\\\\9b4d4d06-2f50-43cb-8dc3-fe460d5181e0.jsonl\", \"C:\\\\Users\\\\wangm\\\\.claude\\\\history.jsonl\" | Select-Object FullName, @{N='SizeMB';E={[math]::Round\\($_.Length/1MB,2\\)}}, LastWriteTime)",
+      "PowerShell(Get-Content \"C:\\\\Users\\\\wangm\\\\.claude\\\\projects\\\\C--Users-wangm\\\\9b4d4d06-2f50-43cb-8dc3-fe460d5181e0.jsonl\" | ConvertFrom-Json | ForEach-Object { if \\($_.content\\) { $_.content | ForEach-Object { if \\($_.text\\) { $_.text.Substring\\(0, [Math]::Min\\(500, $_.text.Length\\)\\) } } } } | Select-Object -First 20)",
+      "PowerShell(Get-ChildItem \"C:\\\\Users\\\\wangm\\\\Desktop\" -Directory | Where-Object { $_.Name -match 'BMS|bms' } | Select-Object Name, LastWriteTime | Format-Table -AutoSize)"
+    ]
+  }
+}

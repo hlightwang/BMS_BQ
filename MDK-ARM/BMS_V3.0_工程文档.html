@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BMS V3.0 电池管理系统 - 工程文档</title>
+<style>
+:root {
+  --bg: #1a1a2e;
+  --card: #16213e;
+  --accent: #0f3460;
+  --highlight: #e94560;
+  --text: #e0e0e0;
+  --muted: #a0a0b8;
+  --border: #2a2a4a;
+  --code-bg: #0d1117;
+  --green: #3fb950;
+  --orange: #d2991d;
+  --blue: #58a6ff;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; }
+.container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+
+/* Header */
+.header { text-align: center; padding: 60px 20px 40px; background: linear-gradient(135deg, var(--card), var(--accent)); border-radius: 12px; margin-bottom: 30px; }
+.header h1 { font-size: 2.2em; color: #fff; margin-bottom: 8px; }
+.header .subtitle { color: var(--muted); font-size: 1.1em; }
+.header .badge { display: inline-block; background: var(--highlight); color: #fff; padding: 4px 14px; border-radius: 20px; font-size: 0.85em; margin: 10px 4px; }
+
+/* Nav */
+.nav { position: sticky; top: 0; z-index: 100; background: var(--card); border-bottom: 1px solid var(--border); padding: 12px 20px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 30px; border-radius: 0 0 8px 8px; }
+.nav a { color: var(--blue); text-decoration: none; padding: 6px 14px; border-radius: 6px; font-size: 0.9em; transition: 0.2s; white-space: nowrap; }
+.nav a:hover { background: var(--accent); color: #fff; }
+
+/* Sections */
+.section { background: var(--card); border-radius: 10px; padding: 30px; margin-bottom: 24px; border: 1px solid var(--border); }
+.section h2 { font-size: 1.5em; color: #fff; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 2px solid var(--highlight); display: flex; align-items: center; gap: 10px; }
+.section h2 .icon { font-size: 1.2em; }
+.section h3 { font-size: 1.15em; color: var(--blue); margin: 20px 0 10px; }
+.section h4 { color: var(--orange); margin: 12px 0 6px; font-size: 1em; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.9em; }
+th, td { padding: 10px 14px; text-align: left; border: 1px solid var(--border); }
+th { background: var(--accent); color: #fff; font-weight: 600; }
+tr:hover { background: rgba(255,255,255,0.03); }
+td code { background: var(--code-bg); padding: 2px 7px; border-radius: 4px; font-size: 0.9em; color: var(--green); }
+
+/* Code blocks */
+pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 16px 20px; overflow-x: auto; font-size: 0.85em; line-height: 1.5; margin: 10px 0; }
+code { font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace; }
+pre .kw { color: #ff7b72; }
+pre .fn { color: #d2a8ff; }
+pre .cm { color: #8b949e; font-style: italic; }
+pre .num { color: #79c0ff; }
+pre .str { color: #a5d6ff; }
+pre .type { color: #ffa657; }
+pre .macro { color: #f0883e; }
+pre .pp { color: #ff7b72; }
+
+/* Info box */
+.info-box { background: rgba(88,166,255,0.08); border-left: 4px solid var(--blue); padding: 14px 18px; border-radius: 0 8px 8px 0; margin: 12px 0; }
+.info-box.warn { border-color: var(--orange); background: rgba(210,153,29,0.08); }
+.info-box.good { border-color: var(--green); background: rgba(63,185,80,0.08); }
+
+/* Architecture diagram */
+.arch { display: flex; flex-direction: column; gap: 16px; margin: 16px 0; }
+.arch-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.arch-box { flex: 1; min-width: 140px; max-width: 240px; background: var(--accent); border-radius: 8px; padding: 14px; text-align: center; border: 1px solid var(--border); }
+.arch-box.top { background: #2d1f3d; border-color: #e94560; }
+.arch-box.mid { background: #1f2d3d; border-color: #58a6ff; }
+.arch-box.low { background: #1f3d2d; border-color: #3fb950; }
+.arch-box h4 { color: #fff; margin: 0 0 6px; font-size: 0.95em; }
+.arch-box p { color: var(--muted); font-size: 0.78em; margin: 2px 0; }
+
+/* Flow diagram */
+.flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; justify-content: center; }
+.flow-item { background: var(--accent); padding: 8px 16px; border-radius: 20px; font-size: 0.85em; color: #fff; }
+.flow-arrow { color: var(--muted); font-size: 1.2em; }
+
+/* Tag */
+.tag { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 0.78em; margin: 2px; }
+.tag.green { background: rgba(63,185,80,0.2); color: var(--green); }
+.tag.orange { background: rgba(210,153,29,0.2); color: var(--orange); }
+.tag.blue { background: rgba(88,166,255,0.2); color: var(--blue); }
+.tag.red { background: rgba(233,69,96,0.2); color: var(--highlight); }
+
+/* File tree */
+.file-tree { font-family: 'Cascadia Code', 'Fira Code', monospace; font-size: 0.85em; line-height: 2; padding: 16px; background: var(--code-bg); border-radius: 8px; border: 1px solid var(--border); }
+.file-tree .dir { color: var(--blue); font-weight: bold; }
+.file-tree .file { color: var(--text); padding-left: 20px; }
+.file-tree .comment { color: var(--muted); font-style: italic; }
+
+/* Footer */
+.footer { text-align: center; padding: 30px; color: var(--muted); font-size: 0.85em; }
+
+/* Responsive */
+@media (max-width: 768px) {
+  .header h1 { font-size: 1.5em; }
+  .arch-row { flex-direction: column; align-items: center; }
+  .arch-box { max-width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<!-- ============ HEADER ============ -->
+<div class="header">
+  <h1>🔋 BMS V3.0 电池管理系统</h1>
+  <p class="subtitle">基于 STM32F103 + FreeRTOS + BQ769x0 的 5 串锂电池智能管理系统</p>
+  <span class="badge">STM32F103C8</span>
+  <span class="badge">FreeRTOS</span>
+  <span class="badge">BQ769x0</span>
+  <span class="badge">5S Li-ion</span>
+  <span class="badge">软件开发文档</span>
+</div>
+
+<!-- ============ NAV ============ -->
+<nav class="nav">
+  <a href="#overview">📋 概述</a>
+  <a href="#architecture">🏗️ 架构</a>
+  <a href="#file-structure">📁 文件结构</a>
+  <a href="#drive">🔌 驱动层</a>
+  <a href="#hal">🔧 HAL层</a>
+  <a href="#core">🧠 核心层</a>
+  <a href="#application">📱 应用层</a>
+  <a href="#tasks">⚙️ 任务调度</a>
+  <a href="#algorithms">📐 核心算法</a>
+  <a href="#protection">🛡️ 保护策略</a>
+  <a href="#data-flow">🔄 数据流</a>
+  <a href="#config">🔢 配置参数</a>
+  <a href="#api">📡 API汇总</a>
+</nav>
+
+<!-- ============ 1. 系统概述 ============ -->
+<div class="section" id="overview">
+  <h2><span class="icon">📋</span> 系统概述</h2>
+  
+  <div class="info-box good">
+    <strong>工程目标：</strong>开发一套完整的 5 串锂电池 BMS（电池管理系统），实现电芯电压采集、温度监控、SOC估算、充放电保护、电芯均衡等功能。
+  </div>
+
+  <h3>硬件平台</h3>
+  <table>
+    <tr><th>组件</th><th>型号/规格</th><th>说明</th></tr>
+    <tr><td>主控MCU</td><td>STM32F103C8</td><td>Cortex-M3, 72MHz, 64KB Flash, 20KB SRAM</td></tr>
+    <tr><td>电池监控芯片</td><td>BQ769x0 (BQ76920/30)</td><td>TI 3~5S 电池监控器, I2C接口</td></tr>
+    <tr><td>通讯接口</td><td>Soft I2C (GPIO模拟)</td><td>使用 GPIO 模拟 I2C 时序</td></tr>
+    <tr><td>温度采集</td><td>10K NTC 热敏电阻</td><td>1路板载NTC温度传感器</td></tr>
+    <tr><td>数据输出</td><td>UART 串口</td><td>定时输出BMS状态信息</td></tr>
+    <tr><td>电池规格</td><td>5S Li-ion</td><td>额定容量 2200mAh (2.2Ah)</td></tr>
+  </table>
+
+  <h3>软件平台</h3>
+  <table>
+    <tr><th>组件</th><th>说明</th></tr>
+    <tr><td>RTOS</td><td>FreeRTOS v10.x (多任务实时调度)</td></tr>
+    <tr><td>HAL 库</td><td>STM32F1xx HAL Driver</td></tr>
+    <tr><td>编译环境</td><td>Keil MDK-ARM 5 (ARM Compiler 5/6)</td></tr>
+    <tr><td>编程语言</td><td>C 语言 (ANSI C99)</td></tr>
+  </table>
+
+  <h3>核心功能清单</h3>
+  <table>
+    <tr><th>功能模块</th><th>状态</th><th>说明</th></tr>
+    <tr><td>电芯电压采集</td><td><span class="tag green">✅ 已实现</span></td><td>BQ769x0 读取5节电芯电压 + 排序</td></tr>
+    <tr><td>总电压采集</td><td><span class="tag green">✅ 已实现</span></td><td>整包总电压实时读取</td></tr>
+    <tr><td>电流采集</td><td><span class="tag green">✅ 已实现</span></td><td>充放电回路电流检测</td></tr>
+    <tr><td>温度采集</td><td><span class="tag green">✅ 已实现</span></td><td>NTC 热敏电阻 + 温度转换</td></tr>
+    <tr><td>SOC 估算</td><td><span class="tag green">✅ 已实现</span></td><td>开路电压法 + 安时积分法</td></tr>
+    <tr><td>容量温度校正</td><td><span class="tag green">✅ 已实现</span></td><td>温度分档补偿</td></tr>
+    <tr><td>过充保护</td><td><span class="tag orange">⚠️ 部分实现</span></td><td>阈值已定义，监控逻辑待完善</td></tr>
+    <tr><td>过放保护</td><td><span class="tag orange">⚠️ 部分实现</span></td><td>阈值已定义，监控逻辑待完善</td></tr>
+    <tr><td>电芯均衡</td><td><span class="tag orange">⚠️ 部分实现</span></td><td>框架已搭建，均衡策略待完善</td></tr>
+    <tr><td>充放电控制</td><td><span class="tag green">✅ 已实现</span></td><td>BQ769x0 CHG/DSG 控制</td></tr>
+    <tr><td>休眠唤醒管理</td><td><span class="tag green">✅ 已实现</span></td><td>Ship Mode / WakeUp</td></tr>
+    <tr><td>信息上报</td><td><span class="tag green">✅ 已实现</span></td><td>UART 定时数据上报</td></tr>
+  </table>
+</div>
+
+<!-- ============ 2. 系统架构 ============ -->
+<div class="section" id="architecture">
+  <h2><span class="icon">🏗️</span> 系统架构</h2>
+
+  <h3>分层架构图</h3>
+  <div class="arch">
+    <div class="arch-row">
+      <div class="arch-box top">
+        <h4>📱 应用层 (Application)</h4>
+        <p>Application.c</p>
+        <p>FreeRTOS 任务创建 & 调度管理</p>
+      </div>
+    </div>
+    <div class="arch-row">
+      <div class="arch-box mid">
+        <h4>🧠 核心层 (Core)</h4>
+        <p>bms_monitor / bms_analysis</p>
+        <p>bms_energy / bms_info</p>
+        <p>数据监控、SOC分析、均衡管理</p>
+      </div>
+    </div>
+    <div class="arch-row">
+      <div class="arch-box low">
+        <h4>🔧 HAL 硬件抽象层</h4>
+        <p>bms_hal_comm / _config</p>
+        <p>bms_hal_control / _monitor</p>
+        <p>封装BQ驱动，向上层提供标准化接口</p>
+      </div>
+    </div>
+    <div class="arch-row">
+      <div class="arch-box low" style="background:#1a2a1a;border-color:#3fb950;">
+        <h4>🔌 驱动层 (Drive)</h4>
+        <p>dri_soft_i2c</p>
+        <p>dri_soft_i2c_bq769x0</p>
+        <p>trans_ntc_ocv / Common_debug</p>
+      </div>
+    </div>
+    <div class="arch-row">
+      <div class="arch-box" style="background:#1a1a1a;border-color:#666;">
+        <h4>⚡ 硬件层 (Hardware)</h4>
+        <p>STM32F103 + BQ769x0</p>
+        <p>GPIO / 定时器 / UART</p>
+      </div>
+    </div>
+  </div>
+
+  <h3>调用关系图</h3>
+  <pre>
+<span class="cm">/* ─── 调用层次 ─── */</span>
+
+<span class="type">Application.c</span>
+  ├── <span class="fn">BMS_BatteryMonitorTaskEntry</span>() ─── <span class="type">bms_monitor.c</span>
+  │     ├── <span class="fn">BMS_HAL_MonitorGetAllCellVoltage</span>()  ─── <span class="type">bms_hal_monitor.c</span>
+  │     │     └── <span class="fn">BQ769x0_GetAllCellVoltage</span>()  ─── <span class="type">dri_soft_i2c_bq769x0.c</span>
+  │     │           └── <span class="fn">BQ769x0_ReadReg</span>()  ─── <span class="type">dri_soft_i2c.c</span> (Soft I2C)
+  │     ├── <span class="fn">BMS_HAL_MonitorGetBatteryVoltage</span>()
+  │     ├── <span class="fn">BMS_HAL_MonitorGetTemperature</span>()
+  │     ├── <span class="fn">BMS_HAL_MonitorGetOutputCurrent</span>()
+  │     └── <span class="fn">BMS_BatteryMonitor</span>()  <span class="cm">/* 保护逻辑判断 */</span>
+  │
+  ├── <span class="fn">BMS_AnalysisTaskEntry</span>() ─── <span class="type">bms_analysis.c</span>
+  │     ├── <span class="fn">BMS_AnalysisSimple</span>()      <span class="cm">/* 压差/平均/功率 */</span>
+  │     ├── <span class="fn">BMS_AnalysisCalCap</span>()      <span class="cm">/* 温度容量校正 */</span>
+  │     └── <span class="fn">BMS_AnalysisSocCheck</span>()    <span class="cm">/* SOC计算(OCV/AH) */</span>
+  │
+  ├── <span class="fn">BMS_EnergyManageTaskEntry</span>() ─── <span class="type">bms_energy.c</span>
+  │     └── <span class="fn">BMS_EnegryBalanceCheck</span>()  <span class="cm">/* 均衡判定 */</span>
+  │
+  └── <span class="fn">BMS_InfoSendTaskEntry</span>() ─── <span class="type">bms_info.c</span>
+        └── <span class="fn">BMS_INFO_SendData</span>()      <span class="cm">/* UART数据上报 */</span>
+  </pre>
+</div>
+
+<!-- ============ 3. 文件结构 ============ -->
+<div class="section" id="file-structure">
+  <h2><span class="icon">📁</span> 文件结构</h2>
+  
+  <div class="file-tree">
+<span class="dir">BMS_V3.0/</span>
+<span class="comment">├── Application/                            ← 应用层</span>
+<span class="file">│   └── Application.c          </span><span class="comment">← FreeRTOS 任务入口 & 调度管理</span>
+<span class="comment">│</span>
+<span class="comment">├── BMS/Core/                               ← 核心业务逻辑层</span>
+<span class="file">│   ├── bms_config.h           </span><span class="comment">← 全局配置 & 阈值定义</span>
+<span class="file">│   ├── bms_monitor.c / .h     </span><span class="comment">← 数据监控 & 保护逻辑</span>
+<span class="file">│   ├── bms_analysis.c / .h    </span><span class="comment">← SOC估算 & 数据分析</span>
+<span class="file">│   ├── bms_energy.c / .h      </span><span class="comment">← 电芯均衡管理</span>
+<span class="file">│   ├── bms_info.c / .h        </span><span class="comment">← UART 信息上报</span>
+<span class="file">│   └── bms_utils.c / .h       </span><span class="comment">← 工具函数 (排序等)</span>
+<span class="comment">│</span>
+<span class="comment">├── BMS/Hal/                                ← 硬件抽象层 HAL</span>
+<span class="file">│   ├── bms_hal_comm.c / .h    </span><span class="comment">← 通讯 HAL</span>
+<span class="file">│   ├── bms_hal_config.c / .h  </span><span class="comment">← 配置 HAL (BQ初始化)</span>
+<span class="file">│   ├── bms_hal_control.c / .h </span><span class="comment">← 控制 HAL (充放电/均衡)</span>
+<span class="file">│   └── bms_hal_monitor.c / .h </span><span class="comment">← 监控 HAL (数据采集)</span>
+<span class="comment">│</span>
+<span class="comment">├── BMS/Drive/                               ← 底层驱动层</span>
+<span class="file">│   ├── dri_soft_i2c.c / .h                        </span><span class="comment">← GPIO 模拟 I2C 总线驱动</span>
+<span class="file">│   ├── dri_soft_i2c_bq769x0.c / .h                </span><span class="comment">← BQ769x0 芯片驱动 (寄存器读写)</span>
+<span class="file">│   ├── trans_ntc_ocv.c / .h                       </span><span class="comment">← NTC温度转换 & OCV-SOC查表</span>
+<span class="file">│   └── Common_debug.h                             </span><span class="comment">← 调试日志宏  (BMS_INFO / BMS_ERR)</span>
+<span class="comment">│</span>
+<span class="comment">└── MDK-ARM/                                 ← IDE工程目录</span>
+<span class="file">    ├── BMS_V1.0.uvprojx               </span><span class="comment">← Keil 工程文件</span>
+<span class="file">    └── BMS_V1.0/                      </span><span class="comment">← 编译输出目录</span>
+  </div>
+</div>
+
+<!-- ============ 4. 驱动层 ============ -->
+<div class="section" id="drive">
+  <h2><span class="icon">🔌</span> 驱动层详解 (Drive)</h2>
+
+  <h3>4.1 dri_soft_i2c — 软件 I2C 驱动</h3>
+  <div class="info-box">
+    <strong>功能：</strong>使用 STM32 GPIO 模拟 I2C 总线时序，实现与 BQ769x0 芯片的通信。
+  </div>
+  <table>
+    <tr><th>函数接口</th><th>功能描述</th></tr>
+    <tr><td><code>Soft_I2C_Init()</code></td><td>初始化 I2C GPIO 引脚 (SCL / SDA)</td></tr>
+    <tr><td><code>Soft_I2C_Start()</code></td><td>发送 I2C 起始信号</td></tr>
+    <tr><td><code>Soft_I2C_Stop()</code></td><td>发送 I2C 停止信号</td></tr>
+    <tr><td><code>Soft_I2C_SendByte(uint8_t)</code></td><td>发送一个字节并返回 ACK</td></tr>
+    <tr><td><code>Soft_I2C_ReadByte(uint8_t)</code></td><td>读取一个字节并发送 ACK/NACK</td></tr>
+    <tr><td><code>Soft_I2C_WaitAck()</code></td><td>等待从机 ACK 应答</td></tr>
+  </table>
+
+  <h3>4.2 dri_soft_i2c_bq769x0 — BQ769x0 芯片驱动</h3>
+  <div class="info-box">
+    <strong>功能：</strong>封装 BQ769x0 芯片的寄存器读写操作，提供电芯电压、电流、温度采集及充放电控制接口。
+  </div>
+
+  <h4>寄存器操作</h4>
+  <table>
+    <tr><th>函数</th><th>功能</th></tr>
+    <tr><td><code>BQ769x0_Init()</code></td><td>检测I2C通讯、初始化BQ芯片寄存器</td></tr>
+    <tr><td><code>BQ769x0_WriteReg(reg, data)</code></td><td>向指定寄存器写入一个字节</td></tr>
+    <tr><td><code>BQ769x0_ReadReg(reg, *data)</code></td><td>从指定寄存器读取一个字节</td></tr>
+  </table>
+
+  <h4>数据采集</h4>
+  <table>
+    <tr><th>函数</th><th>返回值</th><th>说明</th></tr>
+    <tr><td><code>BQ769x0_GetAllCellVoltage()</code></td><td>void</td><td>读取全部电芯电压，存入 BQ769_SampleData.CellVoltage[]</td></tr>
+    <tr><td><code>BQ769x0_GetBatteryVoltage()</code></td><td>float (V)</td><td>读取整包总电压</td></tr>
+    <tr><td><code>BQ769x0_GetOutputCurrent()</code></td><td>float (A)</td><td>读取回路输出电流 (充电正/放电负)</td></tr>
+    <tr><td><code>BQ769x0_GetTemperature()</code></td><td>float (℃)</td><td>读取板载NTC温度 (调用 Com_BQ769_TempChange)</td></tr>
+    <tr><td><code>BQ769x0_LoadDetect()</code></td><td>bool</td><td>负载检测 (检测是否接入负载)</td></tr>
+  </table>
+
+  <h4>充放电控制</h4>
+  <table>
+    <tr><th>函数</th><th>功能</th></tr>
+    <tr><td><code>BQ769x0_Control_CHG_DSG(channel, state)</code></td><td>控制充电/放电场效应管通断</td></tr>
+    <tr><td><code>BQ769x0_CellBalanceControl(cell, state)</code></td><td>控制指定电芯的均衡开关</td></tr>
+  </table>
+
+  <h4>电源管理</h4>
+  <table>
+    <tr><th>函数</th><th>功能</th></tr>
+    <tr><td><code>BQ769x0_WakeUp()</code></td><td>唤醒 BQ 芯片 (GPIO 脉冲)</td></tr>
+    <tr><td><code>BQ769x0_EnterShipMode()</code></td><td>进入运输模式/休眠</td></tr>
+  </table>
+
+  <h4>关键寄存器</h4>
+  <table>
+    <tr><th>寄存器</th><th>地址</th><th>用途</th></tr>
+    <tr><td>SYS_CTRL1</td><td><code>0x04</code></td><td>系统控制寄存器1</td></tr>
+    <tr><td>SYS_CTRL2</td><td><code>0x05</code></td><td>系统控制寄存器2 (CHG/DSG控制)</td></tr>
+    <tr><td>VC1_HI / VC1_LO</td><td><code>0x06~0x0F</code></td><td>5节电芯电压寄存器对</td></tr>
+    <tr><td>BAT_HI / BAT_LO</td><td><code>0x2A~0x2B</code></td><td>总电压寄存器</td></tr>
+    <tr><td>CC_HI / CC_LO</td><td><code>0x32~0x33</code></td><td>库仑计电流寄存器</td></tr>
+    <tr><td>CELLBAL1</td><td><code>0x0B</code></td><td>电芯均衡控制寄存器</td></tr>
+    <tr><td>TS1_HI / TS1_LO</td><td><code>0x04~0x05</code></td><td>TS1 温度传感器寄存器</td></tr>
+  </table>
+
+  <h3>4.3 trans_ntc_ocv — 温度 & SOC 转换</h3>
+  <div class="info-box">
+    <strong>功能：</strong>NTC 热敏电阻 ADC 值转换为实际温度、OCV 电压映射到 SOC 百分比。
+  </div>
+
+  <h4>NTC 温度转换算法</h4>
+  <p><code>Com_BQ769_TempChange(uint16_t uiADCV)</code> → 返回温度值 (×10, e.g. 250 = 25.0℃)</p>
+  <p>使用 <strong>31点阻值表</strong> (-20℃ ~ 100℃, 步长 4℃)，通过<strong>索引加速 + 线性插值</strong>提高查表效率。包含0.9倍系数修正。</p>
+
+  <h4>OCV-SOC 查表</h4>
+  <p><code>Com_BQ769_VolToSoc(uint16_t fVol)</code> → 返回 SOC (0.0 ~ 100.0)</p>
+  <p>使用 <strong>101 点 OCV-SOC 对照表</strong> (0%~100%, 步长1%)，电压范围 <strong>3282mV ~ 4185mV</strong>，通过<strong>线性插值</strong>计算任意电压对应的SOC。</p>
+  <pre>
+<span class="cm">/* OCV-SOC 对照表关键点 */</span>
+SOC  0% → <span class="num">3282</span>mV
+SOC 10% → <span class="num">3477</span>mV
+SOC 20% → <span class="num">3561</span>mV
+SOC 30% → <span class="num">3599</span>mV
+SOC 50% → <span class="num">3679</span>mV
+SOC 70% → <span class="num">3837</span>mV
+SOC 90% → <span class="num">4055</span>mV
+SOC 100% → <span class="num">4185</span>mV</pre>
+
+  <h3>4.4 Common_debug.h — 调试日志宏</h3>
+  <table>
+    <tr><th>宏定义</th><th>说明</th></tr>
+    <tr><td><code>BMS_INFO(fmt, ...)</code></td><td>信息级别日志 (带标签)</td></tr>
+    <tr><td><code>BMS_ERR(fmt, ...)</code></td><td>错误级别日志 (带标签)</td></tr>
+    <tr><td><code>BMS_DBG_TAG</code></td><td>模块标签定义宏</td></tr>
+  </table>
+</div>
+
+<!-- ============ 5. HAL 层 ============ -->
+<div class="section" id="hal">
+  <h2><span class="icon">🔧</span> HAL 硬件抽象层详解</h2>
+
+  <h3>5.1 bms_hal_config — 配置 HAL</h3>
+  <div class="info-box">
+    <strong>功能：</strong>封装 BQ 芯片初始化配置流程。
+  </div>
+  <table>
+    <tr><th>函数</th><th>功能</th></tr>
+    <tr><td><code>BMS_Hal_ConfigInit()</code></td><td>初始化 BQ 芯片配置 (调用 BQ769x0_Init)</td></tr>
+    <tr><td><code>BMS_Hal_ConfigSetProtect()</code></td><td>配置保护阈值到 BQ 芯片</td></tr>
+  </table>
+
+  <h3>5.2 bms_hal_monitor — 监控 HAL</h3>
+  <div class="info-box">
+    <strong>功能：</strong>采集电池各项数据 (电压/电流/温度/负载)，并完成电芯电压排序。
+  </div>
+  <table>
+    <tr><th>函数</th><th>功能</th></tr>
+    <tr><td><code>BMS_HAL_MonitorGetAllCellVoltage()</code></td><td>读取5节电芯电压 → 复制到处理数组 → 冒泡排序 (低→高)</td></tr>
+    <tr><td><code>BMS_HAL_MonitorGetBatteryVoltage()</code></td><td>读取电池总电压</td></tr>
+    <tr><td><code>BMS_HAL_MonitorGetTemperature()</code></td><td>读取 NTC 温度</td></tr>
+    <tr><td><code>BMS_HAL_MonitorGetOutputCurrent()</code></td><td>读取回路输出电流</td></tr>
+  </table>
+
+  <h3>5.3 bms_hal_control — 控制 HAL</h3>
+  <div class="info-box">
+    <strong>功能：</strong>封装充放电、均衡、休眠唤醒等控制操作。
+  </div>
+  <table>
+    <tr><th>函数</th><th>参数</th><th>功能</th></tr>
+    <tr><td><code>BMS_Hal_ControlWakeUp()</code></td><td>—</td><td>唤醒 BQ 芯片</td></tr>
+    <tr><td><code>BMS_Hal_ControlSleep()</code></td><td>—</td><td>进入 Ship 休眠模式</td></tr>
+    <tr><td><code>BMS_Hal_ControlDischarge(state)</code></td><td>BMS_STATE_ENABLE / DISABLE</td><td>放电场效应管控制</td></tr>
+    <tr><td><code>BMS_Hal_ControlCharge(state)</code></td><td>BMS_STATE_ENABLE / DISABLE</td><td>充电场效应管控制</td></tr>
+    <tr><td><code>BMS_Hal_ControlCellBalance(cell, state)</code></td><td>cell索引 + 使能状态</td><td>单体电芯均衡控制</td></tr>
+  </table>
+
+  <h3>5.4 bms_hal_comm — 通讯 HAL</h3>
+  <div class="info-box">
+    <strong>功能：</strong>UART 通讯封装 (系统信息上报)。
+  </div>
+  <table>
+    <tr><th>函数</th><th>功能</th></tr>
+    <tr><td><code>BMS_Hal_CommSendString(*str)</code></td><td>通过 UART 发送字符串</td></tr>
+    <tr><td><code>BMS_Hal_CommPrintf(fmt, ...)</code></td><td>格式化串口输出</td></tr>
+  </table>
+</div>
+
+<!-- ============ 6. 核心层 ============ -->
+<div class="section" id="core">
+  <h2><span class="icon">🧠</span> 核心业务逻辑层详解</h2>
+
+  <h3>6.1 bms_config.h — 全局配置</h3>
+  
+  <h4>I2C 地址</h4>
+  <table>
+    <tr><td>BQ769x0_ADDR_WRITE</td><td><code>0x10</code></td><td>写地址</td></tr>
+    <tr><td>BQ769x0_ADDR_READ</td><td><code>0x11</code></td><td>读地址</td></tr>
+  </table>
+
+  <h4>保护阈值 (V)</h4>
+  <table>
+    <tr><th>参数</th><th>值</th><th>说明</th></tr>
+    <tr><td><code>TLB_OV_PROTECT</code></td><td>4.25</td><td>过充保护电压</td></tr>
+    <tr><td><code>TLB_OV_RELIEVE</code></td><td>4.10</td><td>过充解除电压</td></tr>
+    <tr><td><code>TLB_UV_PROTECT</code></td><td>2.80</td><td>过放保护电压</td></tr>
+    <tr><td><code>TLB_UV_RELIEVE</code></td><td>3.00</td><td>过放解除电压</td></tr>
+    <tr><td><code>TLB_SHUTDOWN_VOLTAGE</code></td><td>2.80</td><td>关机电压</td></tr>
+    <tr><td><code>TLB_BALANCE_VOLTAGE</code></td><td>3.30</td><td>均衡开启电压</td></tr>
+  </table>
+
+  <h4>均衡参数</h4>
+  <table>
+    <tr><td><code>BALANCE_DIFFE_VOLTAGE</code></td><td>0.05V</td><td>均衡压差阈值 (50mV)</td></tr>
+    <tr><td><code>BALANCE_CYCLE_TIME</code></td><td>30s</td><td>均衡周期时间</td></tr>
+    <tr><td><code>BALANCE_VOLT_RISE_DELAY</code></td><td>5000ms</td><td>均衡电压回升延迟</td></tr>
+  </table>
+
+  <h4>电池参数</h4>
+  <table>
+    <tr><td><code>BMS_BATTERY_CAPACITY</code></td><td>2.2 Ah</td><td>额定容量</td></tr>
+    <tr><td><code>BMS_BATTERY_CAPACITY_MA</code></td><td>2200 mAh</td><td>额定容量 (毫安时)</td></tr>
+    <tr><td><code>BQ_CELL_NUM</code></td><td>5</td><td>电芯串数</td></tr>
+    <tr><td><code>BQ_TEM_NUM</code></td><td>1</td><td>温度传感器数量</td></tr>
+  </table>
+
+  <h4>关键枚举</h4>
+  <table>
+    <tr><th>枚举类型</th><th>可选值</th></tr>
+    <tr><td><code>BMS_StateTypedef</code></td><td>BMS_STATE_ENABLE, BMS_STATE_DISABLE</td></tr>
+    <tr><td><code>BMS_SysModeTypedef</code></td><td>BMS_MODE_NULL, BMS_MODE_CHARGE, BMS_MODE_DISCHARGE, BMS_MODE_STANDBY, BMS_MODE_SLEEP</td></tr>
+  </table>
+
+  <h3>6.2 bms_monitor — 数据监控</h3>
+  <div class="info-box">
+    <strong>功能：</strong>维护电池监控数据结构，提供主监控任务入口，执行保护逻辑。
+  </div>
+
+  <h4>核心数据结构</h4>
+  <pre>
+<span class="type">BQ769_SampleDataType</span> {
+    <span class="type">float</span> CellVoltage[<span class="num">5</span>];       <span class="cm">// 5节电芯原始电压 (V)</span>
+    <span class="type">float</span> BatteryVoltage;          <span class="cm">// 电池总电压 (V)</span>
+    <span class="type">float</span> OutputCurrent;           <span class="cm">// 输出电流 (A)</span>
+    <span class="type">float</span> TsxTemperature[<span class="num">1</span>];     <span class="cm">// 温度值 (℃)</span>
+};
+
+<span class="type">BMS_ProcessCellDataType</span> {
+    <span class="type">float</span>   CellVoltage;           <span class="cm">// 电芯电压</span>
+    <span class="type">uint8_t</span> CellNumber;           <span class="cm">// 原始电芯编号 (排序后仍可追溯)</span>
+};
+
+<span class="type">BMS_MonitorDataType</span> {
+    <span class="type">float</span> PrimaryCellVoltage[<span class="num">5</span>];                    <span class="cm">// 原始电芯电压</span>
+    <span class="type">BMS_ProcessCellDataType</span> ProcessCellVoltage[<span class="num">5</span>]; <span class="cm">// 排序后电芯数据</span>
+    <span class="type">float</span> CellTemp[<span class="num">1</span>];                                 <span class="cm">// 电芯温度</span>
+    <span class="type">BMS_GlobalParamTypedef</span> GlobalParam;              <span class="cm">// 全局参数(模式/充放电/均衡状态)</span>
+};</pre>
+
+  <h4>关键函数</h4>
+  <table>
+    <tr><th>函数</th><th>功能</th></tr>
+    <tr><td><code>BMS_BatteryMonitorTaskEntry()</code></td><td>监控主任务入口：采集 → 简单分析 → 模式判断 → 保护执行</td></tr>
+    <tr><td><code>BMS_BatteryMonitor()</code></td><td>保护逻辑: 过充/过放/过温判断 → 控制充放电MOSFET</td></tr>
+    <tr><td><code>BMS_MonitorModeSelect()</code></td><td>系统模式选择: 根据电流判断充/放/待机</td></tr>
+  </table>
+
+  <h3>6.3 bms_analysis — 数据分析 & SOC</h3>
+  <div class="info-box">
+    <strong>功能：</strong>计算压差、平均电压、功率、SOC (开路电压法+安时积分法)、容量温度校正。
+  </div>
+
+  <h4>数据结构</h4>
+  <pre>
+<span class="type">BMS_AnalysisDataType</span> {
+    <span class="type">float</span> SOCMin;                 <span class="cm">// 开路电压法SOC (%)  [基于最低电芯]</span>
+    <span class="type">float</span> SOC0;                  <span class="cm">// 安时积分法SOC (%)</span>
+    <span class="type">float</span> AverageVoltage;         <span class="cm">// 平均电芯电压 (V)</span>
+    <span class="type">float</span> MaxVoltageDifference;   <span class="cm">// 最大压差 = CellVoltMax - CellVoltMin (V)</span>
+    <span class="type">float</span> PowerReal;             <span class="cm">// 实时功率 = Vbat × I (W)</span>
+    <span class="type">float</span> CellVoltMax;            <span class="cm">// 最高电芯电压</span>
+    <span class="type">float</span> CellVoltMin;            <span class="cm">// 最低电芯电压</span>
+    <span class="type">float</span> CapacityRated;          <span class="cm">// 额定容量 (Ah)</span>
+    <span class="type">float</span> CapacityReal;           <span class="cm">// 温度校正后实时容量 (mAh)</span>
+    <span class="type">float</span> CapacityRemain;         <span class="cm">// 剩余容量 (mAh)</span>
+    <span class="type">float</span> CapacityRated_MA;       <span class="cm">// 额定容量 (mAh)</span>
+};</pre>
+
+  <h4>任务入口</h4>
+  <p><code>BMS_AnalysisTaskEntry()</code> — 周期 <strong>1000ms</strong>，执行顺序：</p>
+  <div class="flow">
+    <span class="flow-item">BMS_AnalysisSimple</span> <span class="flow-arrow">→</span>
+    <span class="flow-item">BMS_AnalysisCalCap</span> <span class="flow-arrow">→</span>
+    <span class="flow-item">BMS_AnalysisSocCheck</span> <span class="flow-arrow">→</span>
+    <span class="flow-item">vTaskDelay(1000)</span>
+  </div>
+
+  <h3>6.4 bms_energy — 能量管理 (均衡)</h3>
+  <div class="info-box">
+    <strong>功能：</strong>电芯均衡策略管理 (被动均衡)。通过定时器触发，检测电芯压差，控制均衡回路。
+  </div>
+  <table>
+    <tr><th>组件</th><th>说明</th></tr>
+    <tr><td><code>BMS_EnergyManageTaskEntry()</code></td><td>能量管理任务入口 (不执行主循环，靠定时器驱动)</td></tr>
+    <tr><td><code>BMS_BlanceTimerEntry()</code></td><td>均衡定时器回调 (1s周期) → 调用均衡判定</td></tr>
+    <tr><td><code>BMS_EnegryBalanceCheck()</code></td><td>均衡检查: 判断压差 > 50mV 且电压 > 3.3V 则开启均衡</td></tr>
+  </table>
+
+  <h3>6.5 bms_info — 信息上报</h3>
+  <div class="info-box">
+    <strong>功能：</strong>通过 UART 串口定时上报 BMS 运行状态数据。
+  </div>
+  <table>
+    <tr><th>函数</th><th>说明</th></tr>
+    <tr><td><code>BMS_INFO_SendData()</code></td><td>上报电芯电压、总电压、SOC、温度、系统模式等关键信息</td></tr>
+    <tr><td><code>BMS_InfoSendTaskEntry()</code></td><td>信息发送任务入口 (500ms 周期)</td></tr>
+  </table>
+
+  <h3>6.6 bms_utils — 工具函数</h3>
+  <table>
+    <tr><th>函数</th><th>功能</th></tr>
+    <tr><td><code>BubbleSort(arr, count, size, cmp)</code></td><td>通用冒泡排序 (用于电芯电压排序)</td></tr>
+</table>
+</div>
+
+<!-- ============ 7. 应用层 ============ -->
+<div class="section" id="application">
+  <h2><span class="icon">📱</span> 应用层详解</h2>
+
+  <h3>Application.c — FreeRTOS 任务启动</h3>
+  <p>函数 <code>App_freeRtos_Start()</code> 是整个系统的启动入口，创建所有 FreeRTOS 任务并启动调度器。</p>
+
+  <h4>启动流程</h4>
+  <pre>
+<span class="fn">App_freeRtos_Start</span>()
+  ├── <span class="fn">xTaskCreate</span>(<span class="str">"BMS_BatteryMonitorTask"</span>,   Prio=<span class="num">2</span>, Stack=<span class="num">128</span>)
+  ├── <span class="fn">xTaskCreate</span>(<span class="str">"BMS_AnalysisTask"</span>,         Prio=<span class="num">2</span>, Stack=<span class="num">128</span>)
+  ├── <span class="fn">xTaskCreate</span>(<span class="str">"BMS_EnergyManageTask"</span>,    Prio=<span class="num">2</span>, Stack=<span class="num">128</span>)
+  ├── <span class="fn">xTaskCreate</span>(<span class="str">"BMS_InfoSendTask"</span>,         Prio=<span class="num">1</span>, Stack=<span class="num">128</span>)
+  ├── <span class="fn">xTimerCreate</span>(<span class="str">"BMS_EnergyTimer"</span>,        <span class="num">1000ms</span>)
+  └── <span class="fn">vTaskStartScheduler</span>()   <span class="cm">// 启动调度器</span>
+  </pre>
+
+  <div class="info-box">
+    <strong>注意：</strong>原 Cell_task 和 Temp_task 已被注释，其功能已整合到 BMS_BatteryMonitorTask 中。
+  </div>
+</div>
+
+<!-- ============ 8. 任务调度 ============ -->
+<div class="section" id="tasks">
+  <h2><span class="icon">⚙️</span> 任务调度表</h2>
+
+  <table>
+    <tr><th>任务名称</th><th>句柄</th><th>优先级</th><th>栈大小</th><th>周期</th><th>功能</th></tr>
+    <tr>
+      <td>BMS_BatteryMonitorTask</td>
+      <td><code>xBatteryMonitorTaskHandle</code></td>
+      <td><span class="tag orange">2</span></td>
+      <td>128 words</td>
+      <td>1000ms</td>
+      <td>电压/电流/温度采集 → 监控保护</td>
+    </tr>
+    <tr>
+      <td>BMS_AnalysisTask</td>
+      <td><code>xAnalysisTaskHandle</code></td>
+      <td><span class="tag orange">2</span></td>
+      <td>128 words</td>
+      <td>1000ms</td>
+      <td>压差/平均/SOC/功率计算</td>
+    </tr>
+    <tr>
+      <td>BMS_EnergyManageTask</td>
+      <td><code>xEnergyManageTaskHandle</code></td>
+      <td><span class="tag orange">2</span></td>
+      <td>128 words</td>
+      <td>定时器驱动</td>
+      <td>电芯均衡管理</td>
+    </tr>
+    <tr>
+      <td>BMS_InfoSendTask</td>
+      <td><code>xInfoSendTaskHandle</code></td>
+      <td><span class="tag blue">1</span></td>
+      <td>128 words</td>
+      <td>500ms</td>
+      <td>UART 数据上报</td>
+    </tr>
+    <tr>
+      <td>BMS_EnergyTimer</td>
+      <td><code>pTimerBalance</code></td>
+      <td>—</td>
+      <td>—</td>
+      <td>1000ms (单次)</td>
+      <td>均衡定时器回调</td>
+    </tr>
+  </table>
+
+  <div class="info-box warn">
+    <strong>优先级说明：</strong>所有任务优先级均为 <strong>1~2</strong>，处于同一竞争层级。InfoSendTask 优先级最低(1)，其他核心任务均为优先级 2。FreeRTOS 时间片轮转调度 (同优先级轮流执行)。
+  </div>
+
+  <h3>任务运行时序</h3>
+  <pre>
+<span class="cm">/* 1秒周期时序 */</span>
+Time:  0ms         500ms        1000ms       1500ms
+       │            │            │            │
+<span class="type">Monitor</span>:  [采集+保护]               [采集+保护]
+<span class="type">Analysis</span>:              [SOC计算]                [SOC计算]
+<span class="type">Info</span>:     [----上报----][----上报----][----上报----][----上报----]
+<span class="type">Energy</span>:   [均衡检查]               [均衡检查]</pre>
+</div>
+
+<!-- ============ 9. 核心算法 ============ -->
+<div class="section" id="algorithms">
+  <h2><span class="icon">📐</span> 核心算法详解</h2>
+
+  <h3>9.1 SOC 估算双策略</h3>
+  <div class="info-box good">
+    <strong>策略：</strong>前 20 秒使用 <strong>开路电压法 (OCV)</strong> 快速估算 SOC，之后切换到 <strong>安时积分法 (Coulomb Counting)</strong> 动态跟踪。
+  </div>
+
+  <h4>策略一：开路电压法 (前20秒)</h4>
+  <pre>
+<span class="cm">/* OCV → SOC: 线性插值查表 */</span>
+<span class="type">float</span> <span class="fn">Com_BQ769_VolToSoc</span>(<span class="type">uint16_t</span> fVol) {
+    <span class="cm">// 1. 边界判断: <3282mV → 0%, >4185mV → 100%</span>
+    <span class="cm">// 2. 顺序查找电压所在区间 [index-1, index]</span>
+    <span class="cm">// 3. 线性插值:</span>
+    <span class="type">float</span> soc = (index - <span class="num">1</span>) + (fVol - SocOcvTab[index - <span class="num">1</span>])
+                * <span class="num">1.0</span> / (SocOcvTab[index] - SocOcvTab[index - <span class="num">1</span>]);
+    <span class="kw">return</span> soc;  <span class="cm">// 0.0 ~ 100.0</span>
+}
+<span class="cm">// 取最低电芯电压对应SOC作为系统SOC:</span>
+BMS_AnalysisData.SOCMin = Com_BQ769_VolToSoc(ProcessCellVoltage[<span class="num">0</span>].CellVoltage * <span class="num">1000</span>);</pre>
+
+  <h4>策略二：安时积分法 (20秒后)</h4>
+  <pre>
+<span class="cm">/* 安时积分: 任务周期 1s */</span>
+<span class="cm">// 1. 计算每秒容量变化 (mAh):</span>
+CapRate = (BQ769_SampleData.OutputCurrent * <span class="num">1000.0</span>) / <span class="num">3600.0</span>;
+
+<span class="cm">// 2. 更新剩余容量 (mAh):</span>
+BMS_AnalysisData.CapacityRemain += CapRate;  <span class="cm">// 充电↑  放电↓</span>
+
+<span class="cm">// 3. 计算SOC (%):</span>
+BMS_AnalysisData.SOC0 = BMS_AnalysisData.CapacityRemain / BMS_AnalysisData.CapacityRated_MA;</pre>
+
+  <h3>9.2 温度容量校正算法</h3>
+  <p>温度每变化 <strong>≥ 1℃</strong> 触发一次校正，分 4 个温度档位：</p>
+  <table>
+    <tr><th>温度范围</th><th>系数档位</th><th>校正公式</th></tr>
+    <tr><td>≥ 25℃</td><td>Ratio = 1</td><td>RateTemp = 1000 + 1 × (Temp - 250) / 10</td></tr>
+    <tr><td>10℃ ~ 25℃</td><td>Ratio = 2</td><td>RateTemp = 1000 + 2 × (Temp - 250) / 10</td></tr>
+    <tr><td>0℃ ~ 10℃</td><td>Ratio = 3</td><td>RateTemp = 1000 + 3 × (Temp - 250) / 10</td></tr>
+    <tr><td>< 0℃</td><td>Ratio = 4</td><td>RateTemp = 1000 + 4 × (Temp - 250) / 10</td></tr>
+  </table>
+  <pre>
+<span class="cm">/* 校正后实时容量 */</span>
+BMS_AnalysisData.CapacityReal = CapacityRated_MA * RateTemp / <span class="num">1000</span>;
+<span class="cm">/* 剩余容量 = 实时容量 × OCV_SOC */</span>
+BMS_AnalysisData.CapacityRemain = CapacityReal * SOCMin;</pre>
+
+  <h3>9.3 NTC 温度转换算法</h3>
+  <pre>
+<span class="cm">/* 索引加速 + 线性插值 */</span>
+<span class="type">static uint8_t</span> TemNA = <span class="num">6</span>;  <span class="cm">// 记录上次查表位置，加速检索</span>
+
+<span class="type">int16_t</span> <span class="fn">Com_BQ769_TempChange</span>(<span class="type">uint16_t</span> uiADCV) {
+    <span class="cm">// 比较当前ADC值与上次区间, 决定向前/向后搜索</span>
+    <span class="kw">if</span> (uiADCV < TemD[TemNK])      <span class="cm">// ADC偏大 → 向后找 (温度更高)</span>
+    <span class="kw">else</span> <span class="kw">if</span> (uiADCV >= TemD[TemNK-<span class="num">1</span>])  <span class="cm">// ADC偏小 → 向前找 (温度更低)</span>
+    <span class="kw">else</span>                              <span class="cm">// 命中当前区间 → 直接插值</span>
+
+    <span class="cm">// 线性插值: temp = -200 + TemNK*40 - 40*(ADC - TemD[TemNK])/(TemD[TemNK-1]-TemD[TemNK])</span>
+    <span class="cm">// 结果 ×0.9 系数修正</span>
+    <span class="kw">return</span> uiD;  <span class="cm">// 单位: ℃×10 (250 = 25.0℃)</span>
+}</pre>
+
+  <h3>9.4 电芯电压排序</h3>
+  <pre>
+<span class="cm">/* 冒泡排序: 电压从小到大排序，保留原始编号 */</span>
+<span class="kw">static int</span> <span class="fn">compaer_cell</span>(<span class="type">void</span> *e1, <span class="type">void</span> *e2) {
+    <span class="kw">if</span> (CellVoltage(e1) > CellVoltage(e2)) <span class="kw">return</span> <span class="num">1</span>;
+    <span class="kw">return</span> <span class="num">0</span>;
+}
+<span class="fn">BubbleSort</span>(ProcessCellVoltage, <span class="num">5</span>, <span class="kw">sizeof</span>(BMS_ProcessCellDataType), compaer_cell);
+<span class="cm">// 排序后: ProcessCellVoltage[0] = 最低电压, [4] = 最高电压</span></pre>
+
+  <h3>9.5 电芯均衡算法</h3>
+  <pre>
+<span class="cm">/* 均衡开启条件 */</span>
+<span class="kw">if</span> (压差 > BALANCE_DIFFE_VOLTAGE(<span class="num">50</span>mV) && 最小电压 > TLB_BALANCE_VOLTAGE(<span class="num">3.30</span>V)) {
+    开启最高电压电芯的均衡;
+}
+<span class="cm">/* 均衡关闭条件 */</span>
+<span class="kw">if</span> (压差 < BALANCE_DIFFE_VOLTAGE || 最小电压 < TLB_BALANCE_VOLTAGE) {
+    关闭所有均衡;
+}</pre>
+</div>
+
+<!-- ============ 10. 保护策略 ============ -->
+<div class="section" id="protection">
+  <h2><span class="icon">🛡️</span> 保护策略</h2>
+
+  <h3>BMS_BatteryMonitor() 保护逻辑</h3>
+  <table>
+    <tr><th>保护项</th><th>触发条件</th><th>动作</th><th>恢复条件</th></tr>
+    <tr>
+      <td><span class="tag red">过充保护</span></td>
+      <td>任一电芯电压 > 4.25V</td>
+      <td>关闭充电 MOSFET</td>
+      <td>所有电芯电压 < 4.10V</td>
+    </tr>
+    <tr>
+      <td><span class="tag red">过放保护</span></td>
+      <td>任一电芯电压 < 2.80V</td>
+      <td>关闭放电 MOSFET</td>
+      <td>所有电芯电压 > 3.00V</td>
+    </tr>
+    <tr>
+      <td><span class="tag red">欠压关机</span></td>
+      <td>总电压 < 2.80V × 5</td>
+      <td>系统休眠</td>
+      <td>需外部唤醒</td>
+    </tr>
+    <tr>
+      <td><span class="tag orange">SOC充停</span></td>
+      <td>SOC > SOC_STOP_CHG_VALUE (100%)</td>
+      <td>关闭充电 MOSFET</td>
+      <td>SOC < 99%</td>
+    </tr>
+    <tr>
+      <td><span class="tag orange">SOC放停</span></td>
+      <td>SOC < SOC_STOP_DSG_VALUE (0%)</td>
+      <td>关闭放电 MOSFET</td>
+      <td>SOC > 1%</td>
+    </tr>
+  </table>
+
+  <h3>系统模式切换</h3>
+  <div class="flow">
+    <span class="flow-item">电流 > 0</span>
+    <span class="flow-arrow">→</span>
+    <span class="flow-item">BMS_MODE_CHARGE</span>
+    <span class="flow-arrow">|</span>
+    <span class="flow-item">电流 < 0</span>
+    <span class="flow-arrow">→</span>
+    <span class="flow-item">BMS_MODE_DISCHARGE</span>
+    <span class="flow-arrow">|</span>
+    <span class="flow-item">电流 ≈ 0</span>
+    <span class="flow-arrow">→</span>
+    <span class="flow-item">BMS_MODE_STANDBY</span>
+  </div>
+</div>
+
+<!-- ============ 11. 数据流 ============ -->
+<div class="section" id="data-flow">
+  <h2><span class="icon">🔄</span> 数据流全景</h2>
+
+  <pre>
+<span class="cm">/* ───── 完整数据流 ───── */</span>
+
+<span class="type">BQ769x0 芯片</span> (I2C 寄存器)
+  │
+  ├── VC1~VC5 寄存器 ──→ <span class="fn">BQ769x0_GetAllCellVoltage</span>()
+  │                         └─→ <span class="type">BQ769_SampleData.CellVoltage[5]</span>
+  │                               └─→ <span class="type">BMS_MonitorData.PrimaryCellVoltage[5]</span>  <span class="cm">(原始)</span>
+  │                               └─→ <span class="type">BMS_MonitorData.ProcessCellVoltage[5]</span>  <span class="cm">(排序后)</span>
+  │
+  ├── BAT_HI/LO 寄存器 ──→ <span class="fn">BQ769x0_GetBatteryVoltage</span>()
+  │                           └─→ <span class="type">BQ769_SampleData.BatteryVoltage</span>
+  │
+  ├── CC_HI/LO 寄存器 ──→ <span class="fn">BQ769x0_GetOutputCurrent</span>()
+  │                         └─→ <span class="type">BQ769_SampleData.OutputCurrent</span>
+  │
+  └── TS1_HI/LO 寄存器 ──→ <span class="fn">BQ769x0_GetTemperature</span>()
+                              └─→ <span class="fn">Com_BQ769_TempChange</span>(ADC)
+                                    └─→ <span class="type">BQ769_SampleData.TsxTemperature[0]</span>
+
+<span class="cm">/* ───── 数据消费 ───── */</span>
+<span class="type">bms_analysis.c</span>:
+  ProcessCellVoltage → AverageVoltage / MaxVoltageDifference / CellVoltMax/Min
+  BatteryVoltage × OutputCurrent → PowerReal
+  ProcessCellVoltage[<span class="num">0</span>].CellVoltage → <span class="fn">Com_BQ769_VolToSoc</span>() → SOCMin
+  OutputCurrent → CapRate → CapacityRemain → SOC0 (安时积分)
+  CellTemp → 温度容量校正 → CapacityReal
+
+<span class="type">bms_monitor.c</span>:
+  CellVoltage / BatteryVoltage / CellTemp → 保护阈值判断 → CHG/DSG 控制
+
+<span class="type">bms_energy.c</span>:
+  ProcessCellVoltage[<span class="num">4</span>] - ProcessCellVoltage[<span class="num">0</span>] → 压差 → 均衡判断
+
+<span class="type">bms_info.c</span>:
+  所有分析数据 → UART 格式化输出</pre>
+</div>
+
+<!-- ============ 12. 配置参数 ============ -->
+<div class="section" id="config">
+  <h2><span class="icon">🔢</span> 配置参数速查表</h2>
+
+  <h3>BQ769x0 芯片配置 (bms_config.h)</h3>
+  <table>
+    <tr><th>参数名</th><th>数值</th><th>单位</th><th>说明</th></tr>
+    <tr><td>BQ769x0_ADDR_WRITE</td><td>0x10</td><td>—</td><td>I2C 写地址</td></tr>
+    <tr><td>BQ769x0_ADDR_READ</td><td>0x11</td><td>—</td><td>I2C 读地址</td></tr>
+    <tr><td>BQ_WakeUp_Pin</td><td>GPIO_PIN_15</td><td>—</td><td>唤醒引脚</td></tr>
+    <tr><td>BQ_WakeUp_GPIO_Port</td><td>GPIOA</td><td>—</td><td>唤醒端口</td></tr>
+    <tr><td>BQ_CELL_NUM</td><td>5</td><td>串</td><td>电芯串联数</td></tr>
+    <tr><td>BQ_TEM_NUM</td><td>1</td><td>个</td><td>温度传感器数量</td></tr>
+  </table>
+
+  <h3>保护阈值</h3>
+  <table>
+    <tr><th>参数名</th><th>数值</th><th>单位</th><th>说明</th></tr>
+    <tr><td>TLB_OV_PROTECT</td><td>4.25</td><td>V</td><td>过充保护</td></tr>
+    <tr><td>TLB_OV_RELIEVE</td><td>4.10</td><td>V</td><td>过充恢复</td></tr>
+    <tr><td>TLB_UV_PROTECT</td><td>2.80</td><td>V</td><td>过放保护</td></tr>
+    <tr><td>TLB_UV_RELIEVE</td><td>3.00</td><td>V</td><td>过放恢复</td></tr>
+    <tr><td>TLB_SHUTDOWN_VOLTAGE</td><td>2.80</td><td>V</td><td>关机电压</td></tr>
+    <tr><td>TLB_BALANCE_VOLTAGE</td><td>3.30</td><td>V</td><td>均衡启动电压</td></tr>
+  </table>
+
+  <h3>均衡参数</h3>
+  <table>
+    <tr><th>参数名</th><th>数值</th><th>单位</th><th>说明</th></tr>
+    <tr><td>BALANCE_DIFFE_VOLTAGE</td><td>0.05</td><td>V</td><td>均衡压差阈值</td></tr>
+    <tr><td>BALANCE_CYCLE_TIME</td><td>30</td><td>s</td><td>均衡周期</td></tr>
+    <tr><td>BALANCE_VOLT_RISE_DELAY</td><td>5000</td><td>ms</td><td>均衡恢复延迟</td></tr>
+  </table>
+
+  <h3>电池参数</h3>
+  <table>
+    <tr><th>参数名</th><th>数值</th><th>单位</th><th>说明</th></tr>
+    <tr><td>BMS_BATTERY_CAPACITY</td><td>2.2</td><td>Ah</td><td>额定容量</td></tr>
+    <tr><td>BMS_BATTERY_CAPACITY_MA</td><td>2200</td><td>mAh</td><td>额定容量 (毫安时)</td></tr>
+  </table>
+
+  <h3>SOC 阈值</h3>
+  <table>
+    <tr><th>参数名</th><th>数值</th><th>单位</th><th>说明</th></tr>
+    <tr><td>SOC_STOP_CHG_VALUE</td><td>1 (100%)</td><td>—</td><td>停止充电SOC</td></tr>
+    <tr><td>SOC_START_CHG_VALUE</td><td>0.99 (99%)</td><td>—</td><td>恢复充电SOC</td></tr>
+    <tr><td>SOC_STOP_DSG_VALUE</td><td>0 (0%)</td><td>—</td><td>停止放电SOC</td></tr>
+    <tr><td>SOC_START_DSG_VALUE</td><td>0.01 (1%)</td><td>—</td><td>恢复放电SOC</td></tr>
+  </table>
+
+  <h3>FreeRTOS 任务配置</h3>
+  <table>
+    <tr><th>任务</th><th>优先级</th><th>栈大小</th><th>周期</th></tr>
+    <tr><td>BMS_BatteryMonitorTask</td><td>2</td><td>128 words</td><td>1000ms</td></tr>
+    <tr><td>BMS_AnalysisTask</td><td>2</td><td>128 words</td><td>1000ms</td></tr>
+    <tr><td>BMS_EnergyManageTask</td><td>2</td><td>128 words</td><td>定时器驱动</td></tr>
+    <tr><td>BMS_InfoSendTask</td><td>1</td><td>128 words</td><td>500ms</td></tr>
+  </table>
+</div>
+
+<!-- ============ 13. API 汇总 ============ -->
+<div class="section" id="api">
+  <h2><span class="icon">📡</span> API 汇总</h2>
+
+  <h3>驱动层 API</h3>
+  <table>
+    <tr><th>模块</th><th>函数</th><th>说明</th></tr>
+    <tr><td rowspan="3">dri_soft_i2c</td><td><code>Soft_I2C_Init()</code></td><td>I2C 初始化</td></tr>
+    <tr><td><code>Soft_I2C_SendByte(byte)</code></td><td>发送一字节</td></tr>
+    <tr><td><code>Soft_I2C_ReadByte(ack)</code></td><td>读取一字节</td></tr>
+    <tr><td rowspan="9">dri_soft_i2c_bq769x0</td><td><code>BQ769x0_Init()</code></td><td>芯片初始化</td></tr>
+    <tr><td><code>BQ769x0_WriteReg(reg,data)</code></td><td>写寄存器</td></tr>
+    <tr><td><code>BQ769x0_ReadReg(reg,*data)</code></td><td>读寄存器</td></tr>
+    <tr><td><code>BQ769x0_GetAllCellVoltage()</code></td><td>读取全部电芯电压</td></tr>
+    <tr><td><code>BQ769x0_GetBatteryVoltage()</code></td><td>读取总电压</td></tr>
+    <tr><td><code>BQ769x0_GetOutputCurrent()</code></td><td>读取电流</td></tr>
+    <tr><td><code>BQ769x0_GetTemperature()</code></td><td>读取温度</td></tr>
+    <tr><td><code>BQ769x0_LoadDetect()</code></td><td>负载检测</td></tr>
+    <tr><td><code>BQ769x0_WakeUp()</code></td><td>唤醒芯片</td></tr>
+    <tr><td rowspan="2">trans_ntc_ocv</td><td><code>Com_BQ769_TempChange(adc)</code></td><td>ADC→温度转换</td></tr>
+    <tr><td><code>Com_BQ769_VolToSoc(mV)</code></td><td>电压→SOC转换</td></tr>
+  </table>
+
+  <h3>HAL 层 API</h3>
+  <table>
+    <tr><th>模块</th><th>函数</th><th>说明</th></tr>
+    <tr><td rowspan="2">bms_hal_config</td><td><code>BMS_Hal_ConfigInit()</code></td><td>初始化BQ配置</td></tr>
+    <tr><td><code>BMS_Hal_ConfigSetProtect()</code></td><td>设置保护参数</td></tr>
+    <tr><td rowspan="4">bms_hal_monitor</td><td><code>BMS_HAL_MonitorGetAllCellVoltage()</code></td><td>采集+排序电芯电压</td></tr>
+    <tr><td><code>BMS_HAL_MonitorGetBatteryVoltage()</code></td><td>采集总电压</td></tr>
+    <tr><td><code>BMS_HAL_MonitorGetTemperature()</code></td><td>采集温度</td></tr>
+    <tr><td><code>BMS_HAL_MonitorGetOutputCurrent()</code></td><td>采集电流</td></tr>
+    <tr><td rowspan="5">bms_hal_control</td><td><code>BMS_Hal_ControlWakeUp()</code></td><td>唤醒</td></tr>
+    <tr><td><code>BMS_Hal_ControlSleep()</code></td><td>休眠</td></tr>
+    <tr><td><code>BMS_Hal_ControlDischarge(state)</code></td><td>放电控制</td></tr>
+    <tr><td><code>BMS_Hal_ControlCharge(state)</code></td><td>充电控制</td></tr>
+    <tr><td><code>BMS_Hal_ControlCellBalance(cell,state)</code></td><td>均衡控制</td></tr>
+    <tr><td rowspan="2">bms_hal_comm</td><td><code>BMS_Hal_CommSendString(*s)</code></td><td>UART发送</td></tr>
+    <tr><td><code>BMS_Hal_CommPrintf(fmt,...)</code></td><td>格式化输出</td></tr>
+  </table>
+
+  <h3>核心层 API</h3>
+  <table>
+    <tr><th>模块</th><th>函数</th><th>说明</th></tr>
+    <tr><td rowspan="2">bms_monitor</td><td><code>BMS_BatteryMonitorTaskEntry()</code></td><td>监控任务入口</td></tr>
+    <tr><td><code>BMS_BatteryMonitor()</code></td><td>保护逻辑执行</td></tr>
+    <tr><td>bms_analysis</td><td><code>BMS_AnalysisTaskEntry()</code></td><td>SOC计算任务入口</td></tr>
+    <tr><td>bms_energy</td><td><code>BMS_EnergyManageTaskEntry()</code></td><td>均衡管理任务入口</td></tr>
+    <tr><td>bms_info</td><td><code>BMS_InfoSendTaskEntry()</code></td><td>数据上报任务入口</td></tr>
+    <tr><td>bms_utils</td><td><code>BubbleSort(arr,count,size,cmp)</code></td><td>通用冒泡排序</td></tr>
+  </table>
+</div>
+
+<!-- ============ FOOTER ============ -->
+<div class="footer">
+  <p>BMS V3.0 电池管理系统 — 软件开发文档</p>
+  <p>基于 STM32F103 + FreeRTOS + BQ769x0 | 文档生成日期: 2026-07-02</p>
+</div>
+
+</div>
+</body>
+</html>
