@@ -33,7 +33,7 @@ BMS_EnergyDataTypedef BMS_EnergyData =
 void BMS_BlanceTimerEntry(TimerHandle_t xTimer)
 {
     //1.关闭均衡MOS
-    BMS_Hal_ControlCellBalance(BQ_CELL_NONE,BMS_STATE_DISABLE);
+    BMS_Hal_ControlCellBalance(BQ_CELL_ALL,BMS_STATE_DISABLE);
     //2.清空均衡标志位
     BMS_EnergyData.BalanceRecord = BQ_CELL_NONE;
     //3.重置回调Flag
@@ -156,10 +156,23 @@ static void BMS_EnergyModeManage(void)
                 break;
             case 5: //开启均衡
                 BMS_GlobalParam.Balance = BMS_STATE_ENABLE;
+                ReceiveUartFlag = 0;
                 BMS_INFO("开启均衡");
                 break;
             case 6: //关闭均衡
                 BMS_GlobalParam.Balance = BMS_STATE_DISABLE;
+
+                // 停止尚未到期的均衡定时器，并立即关闭硬件均衡
+                if(pTimerBalance != NULL)
+                {
+                    xTimerStop(pTimerBalance, 0);
+                }
+                BMS_Hal_ControlCellBalance(BQ_CELL_ALL, BMS_STATE_DISABLE);
+                BMS_EnergyData.BalanceRecord = BQ_CELL_NONE;
+                BalanceTimmeFlag = false;
+                BalanceVoltRiseTime = BALANCE_VOLT_RISE_DELAY + xTaskGetTickCount();
+
+                ReceiveUartFlag = 0;
                 BMS_INFO("关闭均衡");
                 break;
             default:
