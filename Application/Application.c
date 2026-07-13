@@ -1,7 +1,6 @@
 #include "Application.h"
 #include "bms_info.h"
 
-//main分支测试
 
 // 计算SOC
 float bat_soc = 0;
