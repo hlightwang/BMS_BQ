@@ -2,39 +2,39 @@
 #include "bms_info.h"
 
 
-// è®¡ç®—SOC
+// ¼ÆËãSOC
 float bat_soc = 0;
 
-//ç”µèŠ¯ç”µå‹é‡‡é›†å’Œå¤„ç†ä»»åŠ¡
+//µçĞ¾µçÑ¹²É¼¯ºÍ´¦ÀíÈÎÎñ
 void Cell_task(void *pvParameters);
 #define CELL_TASK_STACK_SIZE 128
 #define CELL_TASK_PRIORITY 4
 TaskHandle_t xCellTaskHandle;
 
-//æ¸©åº¦é‡‡é›†ä»»åŠ¡
+//ÎÂ¶È²É¼¯ÈÎÎñ
 void Temp_task(void *pvParameters);
 #define TEMP_TASK_STACK_SIZE 128
 #define TEMP_TASK_PRIORITY 3
 TaskHandle_t xTempTaskHandle;
 
-//æ•°æ®åˆ†æä»»åŠ¡å…¥å£
+//Êı¾İ·ÖÎöÈÎÎñÈë¿Ú
 void BMS_AnalysisTaskEntry(void *pvParameters);
 #define ANALYSIS_TASK_STACK_SIZE 128
 #define ANALYSIS_TASK_PRIORITY 2
 TaskHandle_t xAnalysisTaskHandle;
 
-//ç›‘æ§ä¸»ä»»åŠ¡
+//¼à¿ØÖ÷ÈÎÎñ
 void BMS_BatteryMonitorTaskEntry(void *pvParameters);
 #define BatteryMonitor_task_STACK_SIZE 128
 #define BatteryMonitor_task_TASK_PRIORITY 2
 TaskHandle_t xBatteryMonitorTaskHandle;
 
-//èƒ½é‡ç®¡ç†ä»»åŠ¡å…¥å£
+//ÄÜÁ¿¹ÜÀíÈÎÎñÈë¿Ú
 void BMS_EnergyManageTaskEntry(void *pvParameters);
 #define EnergyManage_task_STACK_SIZE 128
 #define EnergyManage_task_TASK_PRIORITY 2
 TaskHandle_t xEnergyManageTaskHandle;
-//èƒ½é‡ç®¡ç†å®šæ—¶å™¨
+//ÄÜÁ¿¹ÜÀí¶¨Ê±Æ÷
 void BMS_BlanceTimerEntry(TimerHandle_t xTimer);
 TimerHandle_t pTimerBalance;
 
@@ -45,82 +45,82 @@ void BMS_InfoSendTaskEntry(void *pvParameters);
 
 void App_freeRtos_Start(void)
 {
-    // //ç”µèŠ¯ç”µå‹é‡‡é›†å’Œå¤„ç†ä»»åŠ¡
+    // //µçĞ¾µçÑ¹²É¼¯ºÍ´¦ÀíÈÎÎñ
     // xTaskCreate(Cell_task, "Cell_task", CELL_TASK_STACK_SIZE, NULL, CELL_TASK_PRIORITY, &xCellTaskHandle);
-    // //æ¸©åº¦é‡‡é›†ä»»åŠ¡
+    // //ÎÂ¶È²É¼¯ÈÎÎñ
     // xTaskCreate(Temp_task, "Temp_task", TEMP_TASK_STACK_SIZE, NULL, TEMP_TASK_PRIORITY, &xTempTaskHandle);
-    // //è®¡ç®—SOCä»»åŠ¡
+    // //¼ÆËãSOCÈÎÎñ
     // xTaskCreate(BMS_AnalysisTaskEntry, "BMS_AnalysisTask", ANALYSIS_TASK_STACK_SIZE, NULL, ANALYSIS_TASK_PRIORITY, &xAnalysisTaskHandle);
-    //ç›‘æ§ä¸»ä»»åŠ¡
+    //¼à¿ØÖ÷ÈÎÎñ
     xTaskCreate(BMS_BatteryMonitorTaskEntry, "BMS_BatteryMonitorTask", BatteryMonitor_task_STACK_SIZE, NULL, BatteryMonitor_task_TASK_PRIORITY, &xBatteryMonitorTaskHandle);
     xTaskCreate(BMS_AnalysisTaskEntry, "BMS_AnalysisTask", ANALYSIS_TASK_STACK_SIZE, NULL, ANALYSIS_TASK_PRIORITY, &xAnalysisTaskHandle);
-    //èƒ½é‡ç®¡ç†ä»»åŠ¡å…¥å£
+    //ÄÜÁ¿¹ÜÀíÈÎÎñÈë¿Ú
     xTaskCreate(BMS_EnergyManageTaskEntry, "BMS_EnergyManageTask", EnergyManage_task_STACK_SIZE, NULL, EnergyManage_task_TASK_PRIORITY, &xEnergyManageTaskHandle);
     xTaskCreate(BMS_InfoSendTaskEntry, "BMS_InfoSendTask", BMS_InfoSend_STACK_SIZE, NULL, BMS_InfoSend_PRIORITY, &xInfoSendTaskHandle);
     pTimerBalance = xTimerCreate("BMS_EnergyTimer", pdMS_TO_TICKS(1000), pdFALSE, NULL, BMS_BlanceTimerEntry);
     vTaskStartScheduler();
 }
 
-//ç”µèŠ¯ç”µå‹é‡‡é›†å’Œå¤„ç†ä»»åŠ¡
+//µçĞ¾µçÑ¹²É¼¯ºÍ´¦ÀíÈÎÎñ
 void Cell_task(void *pvParameters)
 {
     BQ769x0_Init();
-    // æ£€æµ‹I2Cé€šè®¯è®¾å¤‡
-    printf("=== I2Cé€šè®¯æµ‹è¯• ===\r\n");
+    // ¼ì²âI2CÍ¨ĞÅÉè±¸
+    printf("=== I2CÍ¨ĞÅ²âÊÔ ===\r\n");
     static int init_count = 0;
 
     init_count++;
-    printf("=== Cell_taskç¬¬%dæ¬¡åˆå§‹åŒ– ===\r\n", init_count);  // åº”è¯¥åªæ‰“å°ä¸€æ¬¡
+    printf("=== Cell_taskµÚ%d´Î³õÊ¼»¯ ===\r\n", init_count);  // Ó¦¸ÃÖ»´òÓ¡Ò»´Î
 
-    // å°è¯•å†™ä¸€ä¸ªå¯„å­˜å™¨
+    // ³¢ÊÔĞ´Ò»¸ö¼Ä´æÆ÷
     if(BQ769x0_WriteReg(BQ_SYS_CTRL1, 0x01) == 0) {
-        printf("I2Cå†™å…¥æˆåŠŸ\r\n");
+        printf("I2CĞ´Èë³É¹¦\r\n");
     } else {
-        printf("I2Cå†™å…¥å¤±è´¥\r\n");
+        printf("I2CĞ´ÈëÊ§°Ü\r\n");
     }
 
-    // è¯»å–åŒä¸€å¯„å­˜å™¨
+    // ¶ÁÈ¡Í¬Ò»¼Ä´æÆ÷
     uint8_t test_data;
     if(BQ769x0_ReadReg(BQ_SYS_CTRL1, &test_data) == 0) {
-        printf("è¯»å–SYS_CTRL1: 0x%02X\r\n", test_data);
+        printf("¶ÁÈ¡SYS_CTRL1: 0x%02X\r\n", test_data);
     } else {
-        printf("I2Cè¯»å–å¤±è´¥\r\n");
+        printf("I2C¶ÁÈ¡Ê§°Ü\r\n");
     }
 
     while (1)
     {
-        // è¯»å–5èŠ‚ç”µèŠ¯ç”µå‹
+        // ¶ÁÈ¡5½ÚµçĞ¾µçÑ¹
         BMS_HAL_MonitorGetAllCellVoltage();
-        // è¯»å–ç”µæ± æ€»ç”µå‹
+        // ¶ÁÈ¡µç³Ø×ÜµçÑ¹
         BMS_HAL_MonitorGetBatteryVoltage();
-        //è¯»å–è¾“å‡ºç”µæµ
+        //¶ÁÈ¡Êä³öµçÁ÷
         BMS_HAL_MonitorGetOutputCurrent();
 
         vTaskDelay(1000);
     }
 }
 
-//æ¸©åº¦é‡‡é›†ä»»åŠ¡
+//ÎÂ¶È²É¼¯ÈÎÎñ
 void Temp_task(void *pvParameters)
 {
     while (1)
     {
-        //è´Ÿè½½æ£€æµ‹
+        //¸ºÔØ¼ì²â
         if(BQ769x0_LoadDetect())
         {
-            printf("æ£€æµ‹åˆ°è´Ÿè½½\r\n");
+            printf("¼ì²âµ½¸ºÔØ\r\n");
         }
         else
         {
-            printf("æœªæ£€æµ‹åˆ°è´Ÿè½½\r\n");
+            printf("Î´¼ì²âµ½¸ºÔØ\r\n");
         }
-        //è·å–ç”µæ± æ¸©åº¦
+        //»ñÈ¡µç³ØÎÂ¶È
         BMS_HAL_MonitorGetTemperature();
         vTaskDelay(1000);
     }
 }
 
-//è®¡ç®—SOCä»»åŠ¡
+//¼ÆËãSOCÈÎÎñ
 void Soc_task(void *pvParameters)
 {
     while (1)

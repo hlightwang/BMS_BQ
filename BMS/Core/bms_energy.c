@@ -6,8 +6,8 @@ extern TimerHandle_t pTimerBalance;
 
 static void BMS_EnergyModeManage(void);
 static void BMS_EnergyBalanceManage(void);
-
-static void BMS_BlanceStartTimer(uint32_t sec);
+static void BMS_EnergyStopBalance(void);
+static bool BMS_BlanceStartTimer(uint32_t sec);
 
 volatile uint8_t ReceiveUartFlag = 0;
 volatile bool BalanceTimmeFlag = false;
@@ -26,6 +26,7 @@ BMS_EnergyDataTypedef BMS_EnergyData =
 	.BalanceCycleTime 	 = BALANCE_CYCLE_TIME,
 	.BalanceRecord 		 = BQ_CELL_NONE,
 };
+
 
 /**
  * @brief 电池管理定时器回调函数
@@ -65,6 +66,10 @@ static void BMS_EnergyModeManage(void)
             case 1: //开启放电
                 if(BMS_GlobalParam.Charge == BMS_STATE_DISABLE && BMS_GlobalParam.Discharge == BMS_STATE_DISABLE)
                 {
+                    
+                    //关闭均衡，避免在均衡中开启放电，进入均衡和放电同时开启的情况
+                    BMS_EnergyStopBalance();
+
                     BMS_GlobalParam.Discharge = BMS_STATE_ENABLE;
                     BMS_Hal_ControlDischarge(BMS_STATE_ENABLE);
                     BMS_INFO("开启放电模式");
@@ -155,22 +160,20 @@ static void BMS_EnergyModeManage(void)
                 }
                 break;
             case 5: //开启均衡
+                if(BMS_GlobalParam.Discharge == BMS_STATE_ENABLE)
+                {
+                    BMS_INFO("当前模式为放电模式，不能开启均衡");
+                    BMS_INFO("请先关闭放电");
+                    ReceiveUartFlag  = 0;
+                    break;
+                }
+
                 BMS_GlobalParam.Balance = BMS_STATE_ENABLE;
                 ReceiveUartFlag = 0;
                 BMS_INFO("开启均衡");
                 break;
             case 6: //关闭均衡
-                BMS_GlobalParam.Balance = BMS_STATE_DISABLE;
-
-                // 停止尚未到期的均衡定时器，并立即关闭硬件均衡
-                if(pTimerBalance != NULL)
-                {
-                    xTimerStop(pTimerBalance, 0);
-                }
-                BMS_Hal_ControlCellBalance(BQ_CELL_ALL, BMS_STATE_DISABLE);
-                BMS_EnergyData.BalanceRecord = BQ_CELL_NONE;
-                BalanceTimmeFlag = false;
-                BalanceVoltRiseTime = BALANCE_VOLT_RISE_DELAY + xTaskGetTickCount();
+                BMS_EnergyStopBalance();
 
                 ReceiveUartFlag = 0;
                 BMS_INFO("关闭均衡");
@@ -183,9 +186,40 @@ static void BMS_EnergyModeManage(void)
     }
 }
 
-static void BMS_BlanceStartTimer(uint32_t sec)
+/**
+ * @brief  硬件级别立即停止均衡
+*/
+static void BMS_EnergyStopBalance(void)
 {
-    xTimerChangePeriod(pTimerBalance, pdMS_TO_TICKS(sec*1000), 0);
+    BMS_GlobalParam.Balance = BMS_STATE_DISABLE;
+
+    //停止尚未到期的均衡定时器，并立即关闭硬件均衡
+    if(pTimerBalance != NULL)
+    {
+        xTimerStop(pTimerBalance, 0);
+    }
+    //1.关闭均衡MOS
+    BMS_Hal_ControlCellBalance(BQ_CELL_ALL,BMS_STATE_DISABLE);
+    //2.清空均衡标志位
+    BMS_EnergyData.BalanceRecord = BQ_CELL_NONE;
+    //3.重置回调Flag
+    BalanceTimmeFlag = false;
+    //4.更新均衡上升计时
+    BalanceVoltRiseTime = BALANCE_VOLT_RISE_DELAY + xTaskGetTickCount();
+}
+
+/**
+ * @brief  启动均衡定时器
+*/
+static bool BMS_BlanceStartTimer(uint32_t sec)
+{
+    if(pTimerBalance == NULL)
+    {
+        BMS_ERROR("均衡定时器未创建");
+        return false;
+    }
+
+    return xTimerChangePeriod(pTimerBalance, pdMS_TO_TICKS(sec*1000), 0) == pdPASS;
 }
 
 static void BMS_EnergyBalanceManage(void)
@@ -194,7 +228,7 @@ static void BMS_EnergyBalanceManage(void)
     float Minvoltage;
 
     //1.处于非均衡状态且使能均衡
-    if(BalanceTimmeFlag == false && BMS_GlobalParam.Balance == BMS_STATE_ENABLE)
+    if(BalanceTimmeFlag == false && BMS_GlobalParam.Balance == BMS_STATE_ENABLE && BMS_GlobalParam.Discharge == BMS_STATE_DISABLE)
     {
         //2.均衡上升计时已到
         if(BalanceVoltRiseTime <= xTaskGetTickCount())
@@ -224,7 +258,7 @@ static void BMS_EnergyBalanceManage(void)
                             {
                                 //第一节电芯满足，判断第二节有没有均衡标志
                                 if((BMS_EnergyData.BalanceRecord & 0x02) == 0)
-                                {
+                               {
                                     result = true;
                                 }
                             }
@@ -271,7 +305,12 @@ static void BMS_EnergyBalanceManage(void)
                         }
 
                         //开启定时器，进入非阻塞等待
-                        BMS_BlanceStartTimer(BMS_EnergyData.BalanceCycleTime);
+                        if (!BMS_BlanceStartTimer(BMS_EnergyData.BalanceCycleTime))
+                        {
+                            BMS_ERROR("启动均衡定时器失败");
+                            BMS_EnergyStopBalance();
+                            return;
+                        }
                         //BlanceFlag置1，关闭进入通道
                         BalanceTimmeFlag = true;
                         BMS_INFO("开始均衡");
