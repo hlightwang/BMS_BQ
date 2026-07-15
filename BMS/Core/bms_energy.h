@@ -24,6 +24,7 @@ typedef struct
 
 extern BMS_EnergyDataTypedef BMS_EnergyData;
 
+uint8_t BMS_EnergyGetBalanceState(void);
 void BMS_EnergyManageTaskEntry(void *pvParameters);
 
 #endif

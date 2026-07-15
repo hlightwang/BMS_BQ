@@ -7,33 +7,26 @@
 
 extern BMS_AnalysisDataTypedef BMS_AnalysisData;
 extern BMS_EnergyDataTypedef   BMS_EnergyData;
+extern uint8_t Count;
 
 /*
- * UART upload frame format (32 bytes total, little-endian):
+ * UART upload frame format (34 bytes total, little-endian):
  *
- * [A5][5A][01][19] [D0..D24] [CHK] [0D][0A]
- *  HDR1 HDR2 CMD   LEN       25B data  XOR  END
+ * [A5][5A][01][1B] [D0..D26] [CHK] [0D][0A]
+ *  HDR1 HDR2 CMD   LEN       27B data  XOR  END
  *
- * Data area (25 bytes):
+ * Data area (27 bytes):
  *  Offset  Size  Field              Encoding
  *   0-1     2    Total voltage      uint16 x100, unit 0.01V
- *   2       1    Cell 1 index       uint8
- *   3-4     2    Cell 1 voltage     uint16 x1000, unit 0.001V
- *   5       1    Cell 2 index       uint8
- *   6-7     2    Cell 2 voltage     uint16 x1000, unit 0.001V
- *   8       1    Cell 3 index       uint8
- *   9-10    2    Cell 3 voltage     uint16 x1000, unit 0.001V
- *   11      1    Cell 4 index       uint8
- *   12-13   2    Cell 4 voltage     uint16 x1000, unit 0.001V
- *   14      1    Cell 5 index       uint8
- *   15-16   2    Cell 5 voltage     uint16 x1000, unit 0.001V
- *   17      1    SOC                uint8, 0~100 (%)
- *   18      1    Balance enable     uint8, 0=ON 1=OFF (BMS_STATE enum)
- *   19-20   2    Balance cell flags uint16, bit0=cell1, bit1=cell2, ...
- *   21-22   2    Current            int16 x100, unit 0.01A (pos=chg, neg=dsg)
- *   23-24   2    Temperature        int16 x10, unit 0.1 degC
+ *   2-16   15    Cell index/voltage 5 x (uint8 index + uint16 x1000)
+ *   17-18   2    SOC                uint16 x100, unit 0.01%
+ *   19      1    Balance state      0=off, 1=waiting, 2=recovery, 3=active
+ *   20-21   2    Balance cell flags uint16, bit0=cell1, bit1=cell2, ...
+ *   22-23   2    Current            int16, unit 1mA (pos=chg, neg=dsg)
+ *   24-25   2    Temperature        int16 x10, unit 0.1 degC
+ *   26      1    SOC mode           0=OCV, 1=AH integration, 2=reserved
  *
- * CHK = XOR of all 25 data bytes
+ * CHK = XOR of all 27 data bytes
  */
 
 #define BMS_FRAME_HEADER1   0xA5u
@@ -41,8 +34,8 @@ extern BMS_EnergyDataTypedef   BMS_EnergyData;
 #define BMS_FRAME_CMD       0x01u
 #define BMS_FRAME_END1      0x0Du
 #define BMS_FRAME_END2      0x0Au
-#define BMS_DATA_LEN        25u
-#define BMS_FRAME_LEN       32u  /* 2+1+1+25+1+2 */
+#define BMS_DATA_LEN        27u
+#define BMS_FRAME_LEN       34u  /* 2+1+1+27+1+2 */
 
 void BMS_INFO_SendData(void)
 {
@@ -66,28 +59,40 @@ void BMS_INFO_SendData(void)
     }
     /* d[2..16] = 15 bytes */
 
-    /* SOC: uint8, 0~100% */
-    d[17] = (uint8_t)(BMS_AnalysisData.SOCMin * 100.0f);
+    /* SOC: uint16 x100, 0.01% */
+    uint8_t socMode = (Count > 20u) ? 1u : 0u;
+    float socPercent = (socMode == 0u) ? BMS_AnalysisData.SOCMin : BMS_AnalysisData.SOC0;
+    if (socPercent < 0.0f)   socPercent = 0.0f;
+    if (socPercent > 100.0f) socPercent = 100.0f;
+    uint16_t soc = (uint16_t)(socPercent * 100.0f);
+    d[17] = (uint8_t)(soc & 0xFFu);
+    d[18] = (uint8_t)(soc >> 8u);
 
-    /* balance enable: 0=ON, 1=OFF (matches BMS_STATE enum) */
-    d[18] = (uint8_t)BMS_GlobalParam.Balance;
+    /* balance state: 0=off, 1=waiting, 2=recovery, 3=active */
+    d[19] = BMS_EnergyGetBalanceState();
 
     /* balance cell flags: uint16, bit0=cell1, ... */
     uint16_t balFlags = (uint16_t)BMS_EnergyData.BalanceRecord;
-    d[19] = (uint8_t)(balFlags & 0xFFu);
-    d[20] = (uint8_t)(balFlags >> 8u);
+    d[20] = (uint8_t)(balFlags & 0xFFu);
+    d[21] = (uint8_t)(balFlags >> 8u);
 
-    /* current: int16, x100, 0.01A */
-    int16_t current = (int16_t)(BQ769_SampleData.OutputCurrent * 100.0f);
-    d[21] = (uint8_t)((uint16_t)current & 0xFFu);
-    d[22] = (uint8_t)((uint16_t)current >> 8u);
+    /* current: int16, unit 1mA */
+    float currentMa = BQ769_SampleData.OutputCurrent * 1000.0f;
+    if (currentMa > 32767.0f)  currentMa = 32767.0f;
+    if (currentMa < -32768.0f) currentMa = -32768.0f;
+    int16_t current = (int16_t)currentMa;
+    d[22] = (uint8_t)((uint16_t)current & 0xFFu);
+    d[23] = (uint8_t)((uint16_t)current >> 8u);
 
-    /* temperature: int16, x10, 0.1 degC */
+    /* temperature: int16 x10, 0.1 degC */
     int16_t temp = (int16_t)(BQ769_SampleData.TsxTemperature[0] * 10.0f);
-    d[23] = (uint8_t)((uint16_t)temp & 0xFFu);
-    d[24] = (uint8_t)((uint16_t)temp >> 8u);
+    d[24] = (uint8_t)((uint16_t)temp & 0xFFu);
+    d[25] = (uint8_t)((uint16_t)temp >> 8u);
 
-    /* XOR checksum over 25 data bytes */
+    /* SOC mode */
+    d[26] = socMode;
+
+    /* XOR checksum over 27 data bytes */
     for (i = 0; i < BMS_DATA_LEN; i++)
     {
         chk ^= d[i];
@@ -98,9 +103,9 @@ void BMS_INFO_SendData(void)
     frame[1]  = BMS_FRAME_HEADER2;
     frame[2]  = BMS_FRAME_CMD;
     frame[3]  = BMS_DATA_LEN;
-    frame[29] = chk;
-    frame[30] = BMS_FRAME_END1;
-    frame[31] = BMS_FRAME_END2;
+    frame[31] = chk;
+    frame[32] = BMS_FRAME_END1;
+    frame[33] = BMS_FRAME_END2;
 
     HAL_UART_Transmit(&huart1, frame, BMS_FRAME_LEN, 100);
 }

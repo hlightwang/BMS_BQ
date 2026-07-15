@@ -77,17 +77,17 @@ static void BMS_MonitorBattery(void)
     }
 
     // 调试打印（按需打开注释）
-    // BMS_INFO("电芯原始电压: %.3fV %.3fV %.3fV %.3fV %.3fV",
-    //     BQ769_SampleData.CellVoltage[0], BQ769_SampleData.CellVoltage[1],
-    //     BQ769_SampleData.CellVoltage[2], BQ769_SampleData.CellVoltage[3],
-    //     BQ769_SampleData.CellVoltage[4]);
-    // BMS_INFO("电芯滤波电压: %.3fV %.3fV %.3fV %.3fV %.3fV",
-    //     BMS_MonitorData.ProcessCellVoltage[0].CellVoltage, BMS_MonitorData.ProcessCellVoltage[1].CellVoltage,
-    //     BMS_MonitorData.ProcessCellVoltage[2].CellVoltage, BMS_MonitorData.ProcessCellVoltage[3].CellVoltage,
-    //     BMS_MonitorData.ProcessCellVoltage[4].CellVoltage);
-    // BMS_INFO("总电压: %.3fV", BQ769_SampleData.BatteryVoltage);
+     BMS_INFO("电芯原始电压: %.3fV %.3fV %.3fV %.3fV %.3fV",
+         BQ769_SampleData.CellVoltage[0], BQ769_SampleData.CellVoltage[1],
+         BQ769_SampleData.CellVoltage[2], BQ769_SampleData.CellVoltage[3],
+         BQ769_SampleData.CellVoltage[4]);
+     BMS_INFO("电芯滤波电压: %.3fV %.3fV %.3fV %.3fV %.3fV",
+         BMS_MonitorData.ProcessCellVoltage[0].CellVoltage, BMS_MonitorData.ProcessCellVoltage[1].CellVoltage,
+         BMS_MonitorData.ProcessCellVoltage[2].CellVoltage, BMS_MonitorData.ProcessCellVoltage[3].CellVoltage,
+         BMS_MonitorData.ProcessCellVoltage[4].CellVoltage);
+     BMS_INFO("总电压: %.3fV", BQ769_SampleData.BatteryVoltage);
     BMS_INFO("回路电流: %.5fA", BQ769_SampleData.OutputCurrent);
-    // BMS_INFO("温度: %.3fC", BQ769_SampleData.TsxTemperature[0]);
+     BMS_INFO("温度: %.3fC", BQ769_SampleData.TsxTemperature[0]);
 }
 
 /**

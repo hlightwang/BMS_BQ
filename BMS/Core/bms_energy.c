@@ -222,6 +222,29 @@ static bool BMS_BlanceStartTimer(uint32_t sec)
     return xTimerChangePeriod(pTimerBalance, pdMS_TO_TICKS(sec*1000), 0) == pdPASS;
 }
 
+/**
+ * @brief 获取上位机显示使用的均衡状态
+ * @return 0=未开启，1=等待电压条件，2=极化恢复中，3=均衡中
+ */
+uint8_t BMS_EnergyGetBalanceState(void)
+{
+    if(BMS_GlobalParam.Balance == BMS_STATE_DISABLE)
+    {
+        return 0u;
+    }
+
+    if(BalanceTimmeFlag == true)
+    {
+        return 3u;
+    }
+
+    if((int32_t)(BalanceVoltRiseTime - xTaskGetTickCount()) > 0)
+    {
+        return 2u;
+    }
+
+    return 1u;
+}
 static void BMS_EnergyBalanceManage(void)
 {
     uint8_t index;
