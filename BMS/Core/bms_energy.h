@@ -6,25 +6,25 @@
 #include "FreeRTOS.h"
 #include "task.h"
 #include "inf_BQ769_BSP.h"
-#include "bms_config.h"
 #include "timers.h"
 
 typedef struct
 {
-	float SocStopChg;			// åœæ­¢å……ç”µSOCå€¼
-	float SocStartChg;			// å¼€å§‹å……ç”µSOCå€¼
-	float SocStopDsg;			// åœæ­¢æ”¾ç”µSOCå€¼
-	float SocStartDsg;			// å¼€å§‹æ”¾ç”µSOCå€¼
+	float SocStopChg;			// Í£Ö¹³äµçSOCÖµ
+	float SocStartChg;			// ¿ªÊ¼³äµçSOCÖµ
+	float SocStopDsg;			// Í£Ö¹·ÅµçSOCÖµ
+	float SocStartDsg;			// ¿ªÊ¼·ÅµçSOCÖµ
 
-	float BalanceStartVoltage;	// å‡è¡¡å¼€å§‹ç”µå‹(V)
-	float BalanceDiffeVoltage;	// å‡è¡¡å·®å‹(V)
-	uint32_t BalanceCycleTime;	// å‡è¡¡å¾ªç¯æ—¶é—´(s)
-	BQ769X0_CellIndexTypedef BalanceRecord;	// å‡è¡¡è®°å½•ï¼Œè¢«å‡è¡¡çš„ç”µèŠ¯ä¼šè¢«ä½ç½®ä½
+	float BalanceStartVoltage;	// ¾ùºâ¿ªÊ¼µçÑ¹(V)
+	float BalanceDiffeVoltage;	// ¾ùºâÑ¹²î(V)
+	uint32_t BalanceCycleTime;	// ¾ùºâÖÜÆÚÊ±¼ä(s)
+	BQ769X0_CellIndexTypedef BalanceRecord;	// ¾ùºâ¼ÇÂ¼£¬±»¾ùºâµÄµçĞ¾»á±»Î»ÖÃÎ»
 
 }BMS_EnergyDataTypedef;
 
 extern BMS_EnergyDataTypedef BMS_EnergyData;
 
+uint8_t BMS_EnergyGetBalanceState(void);
 void BMS_EnergyManageTaskEntry(void *pvParameters);
 
 #endif

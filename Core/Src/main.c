@@ -25,6 +25,7 @@
 /* USER CODE BEGIN Includes */
 #include "Common_debug.h"
 #include "Application.h"
+#include "bms_hal_comm.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -91,6 +92,7 @@ int main(void)
   MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
   debug_printf("hello world");
+  BMS_HAL_COMM_Init();
 
   App_freeRtos_Start();
   /* USER CODE END 2 */

@@ -1,15 +1,4 @@
-﻿/*
- * ═══════════════════════════════════════════════════════════
- * NOTE: This file was recovered from BMS_V4.1 project logs.
- * The V5.0 version was truncated (only 32 lines recovered).
- * V4.1 and V5.0 share the same I2C driver architecture
- * (STM32F1 + BQ769x0 + software I2C + CRC8).
- * The V4.1 version (284 lines, 9.6KB) is the most complete
- * version available. Minor API differences may exist between
- * V4.1 and V5.0 - review before use.
- * ═══════════════════════════════════════════════════════════
- */
-#include "dri_soft_i2c.h"
+﻿#include "dri_soft_i2c.h"
 
 /* 延时函数，用于控制软件I2C时序 */
 static void I2C_Delay(void)

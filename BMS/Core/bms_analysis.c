@@ -21,7 +21,7 @@ bool Flag = 0;
 float  CapRate= 0.0;
 float  SocRate = 0.0;
 
-//æ•°æ®åˆ†æä»»åŠ¡å…¥å£
+//Êı¾İ·ÖÎöÈÎÎñÈë¿Ú
 void BMS_AnalysisTaskEntry(void *pvParaeters)
 {
     while (1)
@@ -34,40 +34,40 @@ void BMS_AnalysisTaskEntry(void *pvParaeters)
 }
 
 /**
- * @brief åŸºç¡€æ•°æ®åˆ†æ
- * @note å‹å·®ã€å¹³å‡ç”µå‹ã€æœ€å¤§æœ€å°ç”µèŠ¯ç”µå‹å®æ—¶è®¡ç®—
+ * @brief »ù´¡Êı¾İ·ÖÎö
+ * @note Ñ¹²î¡¢Æ½¾ùµçÑ¹¡¢×î´ó×îĞ¡µçĞ¾µçÑ¹ÊµÊ±¼ÆËã
  */
 static void BMS_AnalysisSimple(void)
 {
     uint8_t i;
-    //æ€»å‹å·®
+    //×ÜÑ¹²î
     BMS_AnalysisData.MaxVoltageDifference =
     BMS_MonitorData.ProcessCellVoltage[BQ_CELL_NUM-1].CellVoltage - BMS_MonitorData.ProcessCellVoltage[0].CellVoltage;
 
-    //å¹³å‡ç”µèŠ¯ç”µå‹
+    //Æ½¾ùµçĞ¾µçÑ¹
     for(i=0, BMS_AnalysisData.AverageVoltage = 0.0; i<BQ_CELL_NUM; i++)
     {
         BMS_AnalysisData.AverageVoltage += BMS_MonitorData.ProcessCellVoltage[i].CellVoltage;
     }
     BMS_AnalysisData.AverageVoltage /= BQ_CELL_NUM;
 
-    //ç”µèŠ¯æœ€å¤§ã€æœ€å°ç”µå‹
+    //µçĞ¾×î´ó¡¢×îĞ¡µçÑ¹
     BMS_AnalysisData.CellVoltMax = BMS_MonitorData.ProcessCellVoltage[BQ_CELL_NUM-1].CellVoltage;
     BMS_AnalysisData.CellVoltMin = BMS_MonitorData.ProcessCellVoltage[0].CellVoltage;
 
-    //å®æ—¶åŠŸç‡
+    //ÊµÊ±¹¦ÂÊ
     BMS_AnalysisData.PowerReal = BQ769_SampleData.BatteryVoltage * BQ769_SampleData.OutputCurrent;
 
-    //BMS_INFO("æ€»å‹å·® = %.4fV", BMS_AnalysisData.MaxVoltageDifference);
-    //BMS_INFO("å¹³å‡ç”µå‹ = %.4fV", BMS_AnalysisData.AverageVoltage);
-    //BMS_INFO("æœ€é«˜ç”µå‹ = %.4fV", BMS_AnalysisData.CellVoltMax);
-    //BMS_INFO("æœ€ä½ç”µå‹ = %.4fV", BMS_AnalysisData.CellVoltMin);
-    //BMS_INFO("å®æ—¶åŠŸç‡ = %.4fW", BMS_AnalysisData.PowerReal);
+    //BMS_INFO("×ÜÑ¹²î = %.4fV", BMS_AnalysisData.MaxVoltageDifference);
+    //BMS_INFO("Æ½¾ùµçÑ¹ = %.4fV", BMS_AnalysisData.AverageVoltage);
+    //BMS_INFO("×î¸ßµçÑ¹ = %.4fV", BMS_AnalysisData.CellVoltMax);
+    //BMS_INFO("×îµÍµçÑ¹ = %.4fV", BMS_AnalysisData.CellVoltMin);
+    //BMS_INFO("ÊµÊ±¹¦ÂÊ = %.4fW", BMS_AnalysisData.PowerReal);
 }
 
 /**
- * @brief å®¹é‡æ¸©åº¦æ ¡æ­£
- * @note ä»…å®ç°æ¸©åº¦å®¹é‡æ ¡æ­£
+ * @brief ÈİÁ¿ÎÂ¶ÈĞ£×¼
+ * @note ½öÊµÏÖÎÂ¶ÈÈİÁ¿Ğ£×¼
  */
 static void BMS_AnalysisCalCap(void)
 {
@@ -75,8 +75,8 @@ static void BMS_AnalysisCalCap(void)
 }
 
 /**
- * @brief SOCè®¡ç®—æ€»å…¥å£
- * @note é™ç½®å¼€è·¯ç”µå‹ï¼ŒåŠ¨æ€å®‰æ—¶ç§¯åˆ†
+ * @brief SOC¼ÆËã×ÜÈë¿Ú
+ * @note ¾²ÖÃ¿ªÂ·µçÑ¹£¬¶¯Ì¬°²Ê±»ı·Ö
  */
 static void BMS_AnalysisSocCheck(void)
 {
@@ -84,40 +84,40 @@ static void BMS_AnalysisSocCheck(void)
     if(Count > 20)
     {
         BMS_AnalysisAHToSOC();
-        BMS_INFO("å®‰æ—¶ç§¯åˆ†SOC:%.4f",BMS_AnalysisData.SOC0);
+        BMS_INFO("°²Ê±»ı·ÖSOC:%.4f",BMS_AnalysisData.SOC0);
     }
     else
     {
         BMS_AnalysisOcvToSoc();
-        BMS_INFO("å¼€è·¯ç”µå‹SOC:%.4f",BMS_AnalysisData.SOCMin);
+        BMS_INFO("¿ªÂ·µçÑ¹SOC:%.4f",BMS_AnalysisData.SOCMin);
     }
-    //å®¹é‡å˜åŒ– mAH
+    //ÈİÁ¿±ä»¯ mAH
     CapRate = (BQ769_SampleData.OutputCurrent * 1000.0) / 3600.0;
-    //SOCå˜åŒ–ç‡ %/s
+    //SOC±ä»¯ÂÊ %/s
     SocRate = CapRate / BMS_AnalysisData.CapacityRated_MA * 100.0;
-    //BMS_INFO("å‰©ä½™å®¹é‡%.4fAH",BMS_AnalysisData.CapacityRemain);
-    //BMS_INFO("é¢å®šå®¹é‡%.4fAH",BMS_AnalysisData.CapacityRated);
-    //BMS_INFO("å½“å‰å®¹é‡å˜åŒ–é€Ÿç‡:%.7fmAH",CapRate);
-    //BMS_INFO("å½“å‰SOCå˜åŒ–ç‡:%.7f%%/s",SocRate);
+    //BMS_INFO("Ê£ÓàÈİÁ¿%.4fAH",BMS_AnalysisData.CapacityRemain);
+    //BMS_INFO("¶î¶¨ÈİÁ¿%.4fAH",BMS_AnalysisData.CapacityRated);
+    //BMS_INFO("µ±Ç°ÈİÁ¿±ä»¯ËÙÂÊ:%.7fmAH",CapRate);
+    //BMS_INFO("µ±Ç°SOC±ä»¯ÂÊ:%.7f%%/s",SocRate);
 }
 
 static void BMS_AnalysisOcvToSoc(void)
 {
-    //æœ€ä½ç”µèŠ¯ç”µå‹æ˜ å°„å¼€è·¯SOC
+    //×îµÍµçĞ¾µçÑ¹Ó³Éä¿ªÂ·SOC
     BMS_AnalysisData.SOCMin = Com_BQ769_VolToSoc(BMS_MonitorData.ProcessCellVoltage[0].CellVoltage * 1000);
-    //BMS_INFO("ä½å‹å¼€è·¯SOC = %.2f%%",BMS_AnalysisData.SOCMin);
+    //BMS_INFO("µÍÑ¹¿ªÂ·SOC = %.2f%%",BMS_AnalysisData.SOCMin);
 }
 
-//æ¸©åº¦å®¹é‡æ ¡æ­£
+//ÎÂ¶ÈÈİÁ¿Ğ£×¼
 static void BMS_AnalysisTempCal(void)
 {
     static float LastTemp = 0;
     uint8_t Ratio;
     uint16_t RateTemp;
-    //é‡‡æ ·å€¼è½¬ä¸º0.1â„ƒç²¾åº¦
+    //²ÉÑùÖµ×ªÎª0.1¡æ¾«¶È
     float Temp = BMS_MonitorData.CellTemp[0] * 10;
 
-    //åˆ¤æ–­æ¸©åº¦å˜åŒ–è¶…è¿‡1â„ƒæ‰æ‰§è¡Œä¸€æ¬¡æ ¡æ­£
+    //ÅĞ¶ÏÎÂ¶È±ä»¯³¬¹ı1¡æ²ÅÖ´ĞĞÒ»´ÎĞ£Õı
     if((Temp - LastTemp)>1.0f || (Temp - LastTemp)<-1.0f)
     {
         LastTemp = Temp;
@@ -127,7 +127,7 @@ static void BMS_AnalysisTempCal(void)
         return;
     }
 
-    //æ¸©åº¦æ ¡æ­£ç³»æ•°
+    //ÎÂ¶ÈĞ£×¼ÏµÊı
     if(Temp >= 25.0f)
     {
         Ratio = 1;
@@ -140,40 +140,40 @@ static void BMS_AnalysisTempCal(void)
     {
         Ratio = 3;
     }
-    else if(Temp >= -20.0f && Temp < 0.0f)  //åŸä»£ç åŒºé—´é”™è¯¯ï¼š<10æ”¹æˆ<0
+    else if(Temp >= -20.0f && Temp < 0.0f)  //Ô­´úÂëÇø¼ä´íÎó£¬<10¸Ä³É<0
     {
         Ratio = 4;
     }
     else
     {
-        Ratio = 4; //ä½äº-20â„ƒå…œåº•
+        Ratio = 4; //µÍÓÚ-20¡æ¶µµ×
     }
 
     RateTemp = 1000 + Ratio*(Temp - 250)/10;
 
-    //å®é™…å¯ç”¨å®¹é‡ mAH
+    //Êµ¼Ê¿ÉÓÃÈİÁ¿ mAH
     BMS_AnalysisData.CapacityReal = BMS_AnalysisData.CapacityRated_MA * RateTemp / 1000;
-    //å‰©ä½™å®¹é‡ mAH
+    //Ê£ÓàÈİÁ¿ mAH
     BMS_AnalysisData.CapacityRemain = BMS_AnalysisData.CapacityReal * BMS_AnalysisData.SOCMin;
 }
 
 /**
- * @brief å®‰æ—¶ç§¯åˆ†SOC
- * @note ä»»åŠ¡å‘¨æœŸ1s
- * @note ä¼‘çœ æ¨¡å¼ä½¿ç”¨å¼€è·¯OCVï¼›å……ç”µ/æ”¾ç”µ/å·¥ä½œçŠ¶æ€ä½¿ç”¨å®‰æ—¶ç§¯åˆ†
+ * @brief °²Ê±»ı·ÖSOC
+ * @note ÈÎÎñÖÜÆÚ1s
+ * @note ĞİÃßÄ£Ê½Ê¹ÓÃ¿ªÂ·OCV£»³äµç/·Åµç/¹¤×÷×´Ì¬Ê¹ÓÃ°²Ê±»ı·Ö
  */
-//å®‰æ—¶ç§¯åˆ† ä»»åŠ¡å‘¨æœŸ1s
-//sleepæ¨¡å¼-> OCVè®¡ç®—       å……ç”µ/æ”¾ç”µ/å·¥ä½œ -> å®‰æ—¶ç§¯åˆ†
+//°²Ê±»ı·Ö ÈÎÎñÖÜÆÚ1s
+//sleepÄ£Ê½-> OCV¼ÆËã       ³äµç/·Åµç/¹¤×÷ -> °²Ê±»ı·Ö
 static void BMS_AnalysisAHToSOC(void)
 {
     if(Flag == 0)
     {
-        //ç¬¬ä¸€æ¬¡åˆå§‹åŒ–å‰©ä½™å®¹é‡
+        //µÚÒ»´Î³õÊ¼»¯Ê£ÓàÈİÁ¿
         BMS_AnalysisData.CapacityRemain = BMS_AnalysisData.CapacityRated_MA * BMS_AnalysisData.SOCMin;
         Flag = 1;
     }
 
-    //æ”¾ç”µç”µæµCurrent<0ï¼Œå……ç”µCurrent>0
+    //·ÅµçµçÁ÷Current<0£¬³äµçCurrent>0
     BMS_AnalysisData.CapacityRemain += CapRate;
     BMS_AnalysisData.SOC0 = BMS_AnalysisData.CapacityRemain / BMS_AnalysisData.CapacityRated_MA;
 }

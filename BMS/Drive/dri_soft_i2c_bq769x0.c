@@ -1,14 +1,4 @@
-﻿/*
- * ═══════════════════════════════════════════════════════════
- * NOTE: This file was recovered from BMS_V4.1 project logs.
- * The V5.0 version was truncated (only 32 lines recovered).
- * V4.1 and V5.0 share the same I2C driver architecture
- * (STM32F1 + BQ769x0 + software I2C + CRC8).
- * The V4.1 version (284 lines, 9.6KB) is the most complete
- * version available. Minor API differences may exist between
- * V4.1 and V5.0 - review before use.
- * ═══════════════════════════════════════════════════════════
- */
+﻿
 #include "dri_soft_i2c_bq769x0.h"
 
 static uint16_t BQ769_Gain;
@@ -19,36 +9,122 @@ static RegisterGroup Registers = {0};
 BQ769X0_SampleDataTypedef BQ769_SampleData = {0};
 
 /*****************************************************************************
- * Basic register read / write (no CRC)
+ * Basic register read / write (CRC enabled)
  *****************************************************************************/
+
+#define BQ_CRC_MAX_REG_BYTES  32u
+
+static uint8_t BQ769x0_CRC8(const uint8_t *data, uint8_t len)
+{
+    uint8_t crc = 0u;
+    uint8_t bit;
+
+    while(len-- > 0u)
+    {
+        crc ^= *data++;
+        for(bit = 0u; bit < 8u; bit++)
+        {
+            if((crc & 0x80u) != 0u)
+            {
+                crc = (uint8_t)((crc << 1u) ^ 0x07u);
+            }
+            else
+            {
+                crc <<= 1u;
+            }
+        }
+    }
+
+    return crc;
+}
+
+static uint8_t BQ769x0_WriteRegsWithCRC(uint8_t regAddr, const uint8_t *data, uint8_t len)
+{
+    uint8_t txData[BQ_CRC_MAX_REG_BYTES * 2u];
+    uint8_t firstCrcData[3];
+    uint8_t i;
+
+    if((data == NULL) || (len == 0u) || (len > BQ_CRC_MAX_REG_BYTES))
+    {
+        return 1u;
+    }
+
+    firstCrcData[0] = BQ769x0_ADDR_WRITE;
+    firstCrcData[1] = regAddr;
+    firstCrcData[2] = data[0];
+
+    txData[0] = data[0];
+    txData[1] = BQ769x0_CRC8(firstCrcData, 3u);
+
+    for(i = 1u; i < len; i++)
+    {
+        txData[i * 2u]      = data[i];
+        txData[i * 2u + 1u] = BQ769x0_CRC8(&data[i], 1u);
+    }
+
+    return I2C_WriteBytes(BQ769x0_ADDR_WRITE, regAddr, txData, (uint16_t)len * 2u);
+}
 
 uint8_t BQ769x0_WriteReg(uint8_t regAddr, uint8_t data)
 {
-    return I2C_WriteOneByte(BQ769x0_ADDR_WRITE, regAddr, data);
+    return BQ769x0_WriteRegsWithCRC(regAddr, &data, 1u);
 }
 
-/* kept for API compatibility */
 uint8_t BQ769x0_WriteRegWithCRC(uint8_t regAddr, uint8_t data)
 {
     return BQ769x0_WriteReg(regAddr, data);
 }
 
-uint8_t BQ769x0_ReadReg(uint8_t regAddr, uint8_t *data)
+uint8_t BQ769x0_ReadRegsWithCRC(uint8_t regAddr, uint8_t *buf, uint8_t len)
 {
-    return I2C_ReadOneByte(BQ769x0_ADDR_READ, regAddr, data);
+    uint8_t rxData[BQ_CRC_MAX_REG_BYTES * 2u];
+    uint8_t firstCrcData[2];
+    uint8_t expectedCrc;
+    uint8_t i;
+
+    if((buf == NULL) || (len == 0u) || (len > BQ_CRC_MAX_REG_BYTES))
+    {
+        return 1u;
+    }
+
+    if(I2C_ReadBytes(BQ769x0_ADDR_READ, regAddr, rxData, (uint16_t)len * 2u) != 0u)
+    {
+        return 1u;
+    }
+
+    firstCrcData[0] = BQ769x0_ADDR_READ;
+    firstCrcData[1] = rxData[0];
+    expectedCrc = BQ769x0_CRC8(firstCrcData, 2u);
+    if(expectedCrc != rxData[1])
+    {
+        return 2u;
+    }
+
+    for(i = 1u; i < len; i++)
+    {
+        expectedCrc = BQ769x0_CRC8(&rxData[i * 2u], 1u);
+        if(expectedCrc != rxData[i * 2u + 1u])
+        {
+            return 2u;
+        }
+    }
+
+    for(i = 0u; i < len; i++)
+    {
+        buf[i] = rxData[i * 2u];
+    }
+
+    return 0u;
 }
 
-/* kept for API compatibility */
+uint8_t BQ769x0_ReadReg(uint8_t regAddr, uint8_t *data)
+{
+    return BQ769x0_ReadRegsWithCRC(regAddr, data, 1u);
+}
+
 uint8_t BQ769x0_ReadRegWithCRC(uint8_t regAddr, uint8_t *data)
 {
     return BQ769x0_ReadReg(regAddr, data);
-}
-
-/* Read len consecutive registers starting at regAddr */
-uint8_t BQ769x0_ReadRegsWithCRC(uint8_t regAddr, uint8_t *buf, uint8_t len)
-{
-    if(len == 0 || len > 32) return 1;
-    return I2C_ReadBytes(BQ769x0_ADDR_READ, regAddr, buf, len);
 }
 
 uint8_t BQ769x0_ReadRegWithVerify(uint8_t regAddr, uint8_t *data)
@@ -118,7 +194,7 @@ void BQ769x0_Init(void)
 
     /* 6. configure protection and control registers */
     Registers.SysCtrl1.SysCtrl1Byte = 0x18;   /* ADC_EN | TEMP_SEL */
-    Registers.SysCtrl2.SysCtrl2Byte = 0x42;   /* CC_EN  | CHG_ON   */
+    Registers.SysCtrl2.SysCtrl2Byte = 0x40;   /* CC_EN, CHG/DSG remain off */
 
     Registers.Protect1.Protect1Bit.SCD_DELAY  = BQ_SCD_DELAY_400us;
     Registers.Protect1.Protect1Bit.SCD_THRESH = 0x07;
@@ -147,7 +223,10 @@ void BQ769x0_Init(void)
 
     /* 8. readback verification */
     uint8_t bq_data[8] = {0};
-    I2C_ReadBytes(BQ769x0_ADDR_READ, BQ_SYS_CTRL1, bq_data, 8);
+    if(BQ769x0_ReadRegsWithCRC(BQ_SYS_CTRL1, bq_data, 8u) != 0u)
+    {
+        printf("Config readback CRC error\r\n");
+    }
     printf("sys_ctrl1:%02x\r\n", bq_data[0]);
     printf("sys_ctrl2:%02x\r\n", bq_data[1]);
     printf("protect1 :%02x\r\n", bq_data[2]);
@@ -169,7 +248,10 @@ float BQ769x0_GetCellVoltage(uint8_t cell_num)
 
     uint8_t data[2] = {0};
     uint8_t reg_addr = BQ_VC1_HI + (cell_num - 1) * 2;
-    I2C_ReadBytes(BQ769x0_ADDR_READ, reg_addr, data, 2);
+    if(BQ769x0_ReadRegsWithCRC(reg_addr, data, 2u) != 0u)
+    {
+        return BQ769_SampleData.CellVoltage[cell_num - 1u];
+    }
 
     uint16_t adc_value = ((data[0] & 0x3F) << 8) | data[1];
     return (adc_value * BQ769_Gain_mV + BQ769_Offset) / 1000.0f;
@@ -184,7 +266,10 @@ void BQ769x0_GetAllCellVoltage(void)
 float BQ769x0_GetBatteryVoltage(void)
 {
     uint8_t data[2] = {0};
-    I2C_ReadBytes(BQ769x0_ADDR_READ, BQ_BAT_HI, data, 2);
+    if(BQ769x0_ReadRegsWithCRC(BQ_BAT_HI, data, 2u) != 0u)
+    {
+        return BQ769_SampleData.BatteryVoltage;
+    }
     uint16_t adc_value = (data[0] << 8) | data[1];
     return (4 * BQ769_Gain_mV * adc_value + (5 * BQ769_Offset)) / 1000.0f;
 }
@@ -192,7 +277,10 @@ float BQ769x0_GetBatteryVoltage(void)
 float BQ769x0_GetOutputCurrent(void)
 {
     uint8_t data[2] = {0};
-    I2C_ReadBytes(BQ769x0_ADDR_READ, BQ_CC_HI, data, 2);
+    if(BQ769x0_ReadRegsWithCRC(BQ_CC_HI, data, 2u) != 0u)
+    {
+        return BQ769_SampleData.OutputCurrent;
+    }
     int16_t adc_value = (int16_t)((data[0] << 8) | data[1]);
     float vol_mV = adc_value * 8.44f / 1000.0f;
     return vol_mV / 5.0f;
@@ -201,7 +289,10 @@ float BQ769x0_GetOutputCurrent(void)
 float BQ769x0_GetTemperature(void)
 {
     uint8_t data[2] = {0};
-    I2C_ReadBytes(BQ769x0_ADDR_READ, BQ_TS1_HI, data, 2);
+    if(BQ769x0_ReadRegsWithCRC(BQ_TS1_HI, data, 2u) != 0u)
+    {
+        return BQ769_SampleData.TsxTemperature[0];
+    }
     uint16_t adc_value = ((data[0] & 0x3F) << 8) | data[1];
     float voltage = (adc_value * 382) / 1000.0f;
     return Com_BQ769_TempChange((uint16_t)voltage) / 10.0f;
@@ -240,21 +331,19 @@ void BQ769x0_EnterShipMode(void)
 
 void BQ769x0_CellBalanceControl(BQ769X0_CellIndexTypedef CellIndex, BQ769X0_StateTypedef NewState)
 {
-    static uint8_t CELL_BAL_VALUE[3] = {0};
+    static uint8_t cellBalValue = 0u;
+    uint8_t cellMask = (uint8_t)CellIndex & 0x1Fu;
 
     if(NewState == BQ_STATE_ENABLE)
     {
-        CELL_BAL_VALUE[0] |=  (CellIndex        & 0x1F);
-        CELL_BAL_VALUE[1] |= ((CellIndex >>  5) & 0x1F);
-        CELL_BAL_VALUE[2] |= ((CellIndex >> 10) & 0x1F);
+        cellBalValue |= cellMask;
     }
     else if(NewState == BQ_STATE_DISABLE)
     {
-        CELL_BAL_VALUE[0] &= ~( CellIndex        & 0x1F);
-        CELL_BAL_VALUE[1] &= ~((CellIndex >>  5) & 0x1F);
-        CELL_BAL_VALUE[2] &= ~((CellIndex >> 10) & 0x1F);
+        cellBalValue &= (uint8_t)(~cellMask);
     }
-    I2C_WriteBytes(BQ769x0_ADDR_WRITE, BQ_CELLBAL1, CELL_BAL_VALUE, 3);
+
+    BQ769x0_WriteReg(BQ_CELLBAL1, cellBalValue);
 }
 
 void BQ769X0_SCDDelaySet(BQ769X0_SCDDelayTypedef SCDDelay)
