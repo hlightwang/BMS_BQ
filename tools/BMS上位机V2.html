@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>BMS 上位机 V2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hammer.js/2.0.8/hammer.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-zoom/2.0.1/chartjs-plugin-zoom.min.js"></script>
+<style>
+:root{
+  --bg:#0d1117;--sur:#161b22;--sur2:#1c2128;--sur3:#22272e;
+  --bd:#30363d;--bd2:#484f58;--tx:#e6edf3;--tx2:#7d8590;--tx3:#484f58;
+  --ac:#00BCD4;--ac0:rgba(0,188,212,0.12);--ac1:rgba(0,188,212,0.25);
+  --ok:#3fb950;--er:#f85149;--wn:#f0883e;
+  color-scheme:dark;
+}
+body.lt{
+  --bg:#f5f7fa;--sur:#fff;--sur2:#eceef2;--sur3:#e0e3e9;
+  --bd:#d0d4dc;--bd2:#b0b8c8;--tx:#2c3040;--tx2:#5a6278;--tx3:#9aa0b0;
+  --ac:#0097A7;--ac0:rgba(0,151,167,0.10);--ac1:rgba(0,151,167,0.2);
+  --ok:#2e7d32;--er:#c62828;--wn:#e65100;
+  color-scheme:light;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{
+  background:var(--bg);color:var(--tx);
+  font-family:'Manrope',-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:13px;line-height:1.5;-webkit-font-smoothing:antialiased;
+}
+.mono{font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
+
+/* ── Header ── */
+header{
+  display:flex;align-items:center;gap:10px;
+  padding:8px 16px;height:52px;
+  background:var(--sur);border-bottom:1px solid var(--bd);
+  position:relative;z-index:10;flex-shrink:0;
+}
+.logo-wrap{display:flex;align-items:center;gap:10px;margin-right:12px}
+.logo{width:30px;height:30px;border-radius:8px;
+  background:linear-gradient(135deg,var(--ac),#7C4DFF);
+  display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.logo-text .t1{font-weight:700;font-size:14px;letter-spacing:-.01em}
+.logo-text .t2{font-size:10px;color:var(--tx2)}
+.h-sep{width:1px;height:28px;background:var(--bd);flex-shrink:0}
+.lbl{font-size:12px;color:var(--tx2);white-space:nowrap}
+.sel{
+  background:var(--sur2);color:var(--tx);border:1px solid var(--bd);
+  border-radius:7px;padding:6px 10px;font-family:inherit;font-size:12px;
+  cursor:pointer;outline:none;min-width:80px;
+}
+.sel:focus{border-color:var(--ac)}
+.hbtn{
+  background:var(--sur2);color:var(--tx);border:1px solid var(--bd);
+  border-radius:7px;padding:6px 14px;font-family:inherit;font-size:12px;
+  font-weight:500;cursor:pointer;transition:all .15s;white-space:nowrap;
+  display:inline-flex;align-items:center;gap:5px;
+}
+.hbtn:hover{background:var(--sur3);border-color:var(--bd2)}
+.hbtn.primary{background:var(--ac);color:#fff;border-color:transparent}
+.hbtn.primary:hover{filter:brightness(1.1)}
+.hbtn.danger{background:#c62828;color:#fff;border-color:transparent}
+.hbtn.icon{padding:6px;width:32px;height:32px;justify-content:center}
+.hbtn svg{width:13px;height:13px;flex-shrink:0}
+.status-dot{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:12px;font-weight:500;white-space:nowrap;
+}
+.status-dot .dot{width:8px;height:8px;border-radius:50%;background:#555;flex-shrink:0}
+.status-dot.ok .dot{background:var(--ok);box-shadow:0 0 6px var(--ok)}
+.status-dot.er .dot{background:var(--er);box-shadow:0 0 6px var(--er)}
+.port-btn-wrap{display:flex;align-items:center;gap:6px}
+header .spacer{flex:1}
+
+/* ── Main grid ── */
+.main{
+  display:grid;
+  grid-template-columns:minmax(300px,380px) 1fr;
+  grid-template-rows:1fr auto;
+  gap:1px;background:var(--bd);
+  height:calc(100vh - 52px);
+  overflow:hidden;
+}
+.log-panel{grid-column:1;grid-row:1}
+.ctrl-panel{grid-column:1;grid-row:2}
+.status-panel{grid-column:2;grid-row:1/3}
+.panel{
+  background:var(--bg);overflow:hidden;
+  display:flex;flex-direction:column;
+}
+.ph{
+  font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;
+  color:var(--ac);padding:10px 14px 8px;border-bottom:1px solid var(--bd);
+  flex-shrink:0;
+}
+
+/* ── Log area ── */
+.log-panel{grid-column:1;grid-row:1}
+.log-body{
+  flex:1;overflow-y:auto;padding:8px 10px;
+  font-size:11.5px;display:flex;flex-direction:column;gap:2px;
+}
+.log-line{padding:2px 6px;border-radius:4px;line-height:1.6;word-break:break-all}
+.log-line.rx{color:var(--tx);text-align:left}
+.log-line.tx{color:var(--ac);text-align:right;background:var(--ac0)}
+.log-line.sys{color:var(--tx2);font-style:italic}
+.log-line.err{color:var(--er)}
+.send-bar{
+  display:flex;gap:6px;padding:8px 10px;
+  border-top:1px solid var(--bd);flex-shrink:0;
+}
+.send-input{
+  flex:1;background:var(--sur2);color:var(--tx);
+  border:1px solid var(--bd);border-radius:6px;
+  padding:5px 8px;font-family:'JetBrains Mono',monospace;font-size:12px;
+  outline:none;
+}
+.send-input:focus{border-color:var(--ac)}
+.send-input::placeholder{color:var(--tx3)}
+.sbtn{
+  background:var(--sur2);color:var(--tx);border:1px solid var(--bd);
+  border-radius:6px;padding:5px 12px;font-family:inherit;font-size:12px;
+  font-weight:500;cursor:pointer;white-space:nowrap;transition:all .15s;
+}
+.sbtn:hover{background:var(--sur3);border-color:var(--bd2)}
+.sbtn.primary{background:var(--ac);color:#fff;border-color:transparent}
+.eol-sel{
+  background:var(--sur2);color:var(--tx2);border:1px solid var(--bd);
+  border-radius:6px;padding:5px 6px;font-size:11px;font-family:inherit;
+  cursor:pointer;outline:none;
+}
+
+/* ── Charts ── */
+.charts-body{flex:1;display:flex;gap:1px;background:var(--bd);overflow:hidden}
+.chart-half{flex:1;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+.chart-title{
+  font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--tx2);
+  padding:8px 12px 4px;text-align:center;flex-shrink:0;
+}
+.chart-wrap{flex:1;position:relative;min-height:0}
+.chart-wrap canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
+
+/* ── Ctrl buttons ── */
+.ctrl-panel{grid-column:1;grid-row:2}
+.ctrl-body{flex:1;display:flex;flex-direction:column;gap:12px;padding:16px;overflow:hidden}
+.ctrl-row{display:flex;align-items:center;gap:10px}
+.ctrl-btn{
+  flex:1;height:56px;
+  background:var(--sur2);color:var(--tx);border:1px solid var(--bd);
+  border-radius:9px;font-family:inherit;font-size:14px;font-weight:600;
+  cursor:pointer;transition:all .18s;letter-spacing:.01em;
+}
+.ctrl-btn:hover:not(:disabled){background:var(--sur3);border-color:var(--bd2)}
+.ctrl-btn:disabled{opacity:.4;cursor:not-allowed}
+.ctrl-btn.on{
+  background:var(--ac1);color:var(--ac);
+  border-color:var(--ac);font-weight:700;
+}
+.ctrl-btn.soc-on{
+  background:rgba(63,185,80,.18);color:var(--ok);
+  border-color:var(--ok);font-weight:700;
+}
+.indicator{
+  width:26px;height:26px;border-radius:6px;flex-shrink:0;
+  background:var(--sur3);border:2px solid var(--bd2);transition:all .2s;
+}
+.indicator.green{background:#00E676;border-color:#00C853;box-shadow:0 0 8px rgba(0,230,118,.5)}
+.indicator.red{background:#E53935;border-color:#C62828;box-shadow:0 0 8px rgba(229,57,53,.4)}
+.indicator.cyan{background:var(--ac);border-color:var(--ac);box-shadow:0 0 8px var(--ac0)}
+/* 新增：等待极化恢复时用橙色指示灯 */
+.indicator.orange{background:#f0883e;border-color:#e65100;box-shadow:0 0 8px rgba(240,136,62,.5)}
+.soc-collect-btn{
+  width:100%;height:44px;
+  background:var(--sur2);color:var(--tx);border:1px solid var(--bd);
+  border-radius:9px;font-family:inherit;font-size:13px;font-weight:600;
+  cursor:pointer;transition:all .18s;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.soc-collect-btn:hover{background:var(--sur3)}
+.soc-collect-btn.on{
+  background:rgba(63,185,80,.18);color:var(--ok);border-color:var(--ok);
+}
+.soc-count{
+  font-size:11px;font-weight:400;opacity:.7;
+}
+
+.status-panel{grid-column:2;grid-row:1/3}
+.status-body{
+  flex:1;display:grid;overflow-y:auto;padding:14px;gap:10px;
+  grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+  align-content:start;
+}
+.sc{
+  background:var(--sur2);border:1px solid var(--bd);
+  border-radius:12px;padding:18px 20px;position:relative;
+  transition:border-color .15s;
+}
+.sc:hover{border-color:var(--bd2)}
+.sc.wide{grid-column:1/-1}
+.sc-dot{position:absolute;top:16px;right:16px;width:10px;height:10px;border-radius:50%}
+.sc-lbl{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--tx2);margin-bottom:10px}
+.sc-val{font-size:28px;font-weight:700;letter-spacing:-.01em;color:var(--ac);
+  font-family:'JetBrains Mono',monospace;line-height:1.2;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-val.big{font-size:38px}
+.sc-sub{font-size:13px;color:var(--tx2);margin-top:6px;font-family:'JetBrains Mono',monospace}
+.sc-badge{
+  display:inline-block;font-size:12px;font-weight:600;
+  padding:3px 10px;border-radius:10px;margin-top:6px;
+  background:var(--ac0);color:var(--ac);
+}
+.cell-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}
+.cell-item{
+  background:var(--sur3);border-radius:8px;padding:10px 8px;text-align:center;
+  border:1px solid var(--bd);
+}
+.cell-idx{font-size:10px;color:var(--tx3);font-weight:700;margin-bottom:4px}
+.cell-v{font-size:16px;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--tx)}
+.cell-item.min-cell .cell-v{color:var(--er)}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-thumb{background:var(--bd);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--bd2)}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ── Toast ── */
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--sur3);color:var(--tx);border:1px solid var(--bd);
+  padding:9px 14px;border-radius:8px;font-size:12px;font-weight:500;
+  opacity:0;transition:all .25s;z-index:100;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-wrap">
+    <div class="logo">⚡</div>
+    <div class="logo-text">
+      <div class="t1">BMS 上位机</div>
+      <div class="t2">① 选择串口 → ② 打开串口 → ③ 查看数据</div>
+    </div>
+  </div>
+  <div class="h-sep"></div>
+
+  <div class="port-btn-wrap">
+    <button class="hbtn" id="btnSelectPort" onclick="handleSelectPort()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 12H3M21 12h-2M12 5V3M12 21v-2"/>
+        <circle cx="12" cy="12" r="4"/>
+        <path d="M9 3H6a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h3M15 3h3a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-3"/>
+      </svg>
+      <span id="portName">选择串口</span>
+    </button>
+    <span class="lbl">波特率</span>
+    <select class="sel" id="baudSel">
+      <option>9600</option><option>19200</option><option>38400</option>
+      <option>57600</option><option selected>115200</option>
+    </select>
+    <button class="hbtn primary" id="btnConnect" disabled>打开串口</button>
+  </div>
+
+  <div class="h-sep"></div>
+  <div class="status-dot" id="connStatus">
+    <div class="dot"></div><span>未连接</span>
+  </div>
+
+  <div class="spacer"></div>
+
+  <button class="hbtn icon" id="btnTheme" title="切换主题">
+    <svg id="themeIco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="4"/>
+      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+    </svg>
+  </button>
+</header>
+
+<div class="main">
+
+  <!-- 数据接收 -->
+  <div class="panel log-panel">
+    <div class="ph">数据接收显示区</div>
+    <div class="log-body" id="logBody"></div>
+    <div class="send-bar">
+      <input class="send-input" id="sendInput" placeholder="输入发送内容（回车发送）..." />
+      <select class="eol-sel" id="eolSel">
+        <option value="">无追加</option>
+        <option value="\n">\n</option>
+        <option value="\r">\r</option>
+        <option value="\n\r">\n\r</option>
+        <option value="\r\n">\r\n</option>
+      </select>
+      <button class="sbtn primary" id="btnSend">发送</button>
+      <button class="sbtn" id="btnClear">清空</button>
+    </div>
+  </div>
+
+  <!-- 控制按钮 -->
+  <div class="panel ctrl-panel">
+    <div class="ph">控制面板</div>
+    <div class="ctrl-body">
+      <div class="ctrl-row">
+        <button class="ctrl-btn" id="btnCharge">开启充电</button>
+        <div class="indicator" id="indCharge"></div>
+      </div>
+      <div class="ctrl-row">
+        <button class="ctrl-btn" id="btnDischarge">开启放电</button>
+        <div class="indicator" id="indDischarge"></div>
+      </div>
+      <div class="ctrl-row">
+        <button class="ctrl-btn" id="btnBalance">开启均衡</button>
+        <div class="indicator" id="indBalance"></div>
+      </div>
+      <button class="soc-collect-btn" id="btnSoc">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/>
+        </svg>
+        <span id="socBtnTxt">开启 SOC 采集</span>
+        <span class="soc-count" id="socCount"></span>
+      </button>
+    </div>
+  </div>
+
+  <div class="panel status-panel">
+    <div class="ph">BMS 状态</div>
+    <div class="status-body">
+      <div class="sc">
+        <span class="sc-dot" style="background:#58a6ff"></span>
+        <div class="sc-lbl">SOC</div>
+        <div class="sc-val big" id="stSOC">--%</div>
+        <div class="sc-badge" id="stSOCMode">--</div>
+      </div>
+      <div class="sc">
+        <span class="sc-dot" style="background:#ff7b72"></span>
+        <div class="sc-lbl">工作电流</div>
+        <div class="sc-val" id="stCurrent">-- mA</div>
+        <div class="sc-sub" id="stTemp">温度  -- ℃</div>
+      </div>
+      <div class="sc">
+        <span class="sc-dot" style="background:#f0883e"></span>
+        <div class="sc-lbl">电池组电压</div>
+        <div class="sc-val" id="stVoltage">-- V</div>
+        <div class="sc-sub" id="stMode">待机</div>
+      </div>
+      <div class="sc">
+        <span class="sc-dot" style="background:#3fb950"></span>
+        <div class="sc-lbl">均衡状态</div>
+        <div class="sc-val" id="stBal" style="font-size:15px;color:var(--tx2)">未开启</div>
+        <div class="sc-sub" id="stBalCell">--</div>
+      </div>
+      <div class="sc wide">
+        <div class="sc-lbl">各节电芯电压</div>
+        <div class="cell-grid" id="cellGrid">
+          <div class="cell-item" id="cell0"><div class="cell-idx">C1</div><div class="cell-v">--</div></div>
+          <div class="cell-item" id="cell1"><div class="cell-idx">C2</div><div class="cell-v">--</div></div>
+          <div class="cell-item" id="cell2"><div class="cell-idx">C3</div><div class="cell-v">--</div></div>
+          <div class="cell-item" id="cell3"><div class="cell-idx">C4</div><div class="cell-v">--</div></div>
+          <div class="cell-item" id="cell4"><div class="cell-idx">C5</div><div class="cell-v">--</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────
+const CHART_LEN = 100;
+let port = null, reader = null, writer = null;
+let toastT = null;
+let rxBuf = new Uint8Array(0);
+let dscActive = false;
+let chargeOn = false, balOn = false;
+let latestSOC = null, latestCurrentMA = null, latestSOCMode = '--';
+let latestTotalV = null, latestCells = [null,null,null,null,null], latestTemp = null;
+let balEn = false;
+let socSamples = [];
+let socTimer = null;
+let bufV = Array(CHART_LEN).fill(0);
+let bufI = Array(CHART_LEN).fill(0);
+let chartV, chartI;
+
+// byte19 BalanceState 映射表
+// 0=未开启  1=等待电压条件  2=极化恢复中  3=均衡中
+const BAL_TEXT  = ['未开启', '等待电压条件', '极化恢复中', '均衡中'];
+const BAL_COLOR = ['var(--tx2)', 'var(--wn)', 'var(--ac)', 'var(--ok)'];
+// 指示灯 CSS class：0=关  1=橙  2=青  3=绿
+const BAL_IND   = ['', 'orange', 'cyan', 'green'];
+
+// ── Log ────────────────────────────────────────────────────────────────
+function log(text, type = 'sys') {
+  const box = document.getElementById('logBody');
+  const el = document.createElement('div');
+  el.className = 'log-line ' + type;
+  el.textContent = text;
+  box.appendChild(el);
+  box.scrollTop = box.scrollHeight;
+  while (box.children.length > 500) box.removeChild(box.firstChild);
+}
+
+function ts() { return new Date().toTimeString().slice(0,8); }
+
+// ── Serial ─────────────────────────────────────────────────────────────
+async function handleSelectPort() {
+  log(`[${ts()}] 点击了选择串口`, 'sys');
+  if (!('serial' in navigator)) {
+    const msg = '❌ 浏览器不支持 Web Serial API，请使用 Chrome 或 Edge（版本89+）';
+    log(`[${ts()}] ${msg}`, 'err');
+    alert(msg);
+    return;
+  }
+  log(`[${ts()}] 正在弹出串口选择框…`, 'sys');
+  try {
+    port = await navigator.serial.requestPort();
+    const info = port.getInfo();
+    const name = info.usbVendorId
+      ? `USB串口(VID:${info.usbVendorId.toString(16).toUpperCase().padStart(4,'0')})`
+      : '已选择串口';
+    document.getElementById('portName').textContent = name;
+    document.getElementById('btnConnect').disabled = false;
+    log(`[${ts()}] ✓ ${name} — 点击"打开串口"开始连接`);
+    toast('串口已选，点击"打开串口"连接');
+  } catch (e) {
+    port = null;
+    document.getElementById('btnConnect').disabled = true;
+    if (e.name === 'NotFoundError') {
+      log(`[${ts()}] 未选择串口（已取消或无可用设备）`, 'sys');
+    } else {
+      log(`[${ts()}] ❌ 选择串口失败: ${e.name} — ${e.message}`, 'err');
+      alert(`串口选择失败: ${e.name}\n${e.message}`);
+    }
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('btnConnect').addEventListener('click', async () => {
+    if (portOpen) await closeSerial(); else await openSerial();
+  });
+});
+
+let portOpen = false;
+
+async function openSerial() {
+  if (!port) { toast('请先点击「选择串口」选择串口'); return; }
+  if (portOpen) { toast('串口已处于打开状态'); return; }
+  const baud = parseInt(document.getElementById('baudSel').value);
+  const btn = document.getElementById('btnConnect');
+  btn.textContent = '正在打开…'; btn.disabled = true;
+  try {
+    await port.open({ baudRate: baud });
+    portOpen = true;
+    btn.textContent = '关闭串口';
+    btn.classList.replace('primary','danger');
+    btn.disabled = false;
+    setConnStatus(true, baud);
+    log(`[${ts()}] 串口已打开，波特率 ${baud}`);
+    rxBuf = new Uint8Array(0);
+    readLoop();
+  } catch (e) {
+    portOpen = false;
+    btn.textContent = '打开串口';
+    btn.classList.replace('danger','primary');
+    btn.disabled = false;
+    const msg = e.message || String(e);
+    log(`[${ts()}] 打开失败: ${msg}`, 'err');
+    toast('打开失败：' + msg);
+    setConnStatus(false);
+  }
+}
+
+async function closeSerial() {
+  portOpen = false;
+  const btn = document.getElementById('btnConnect');
+  btn.textContent = '打开串口';
+  btn.classList.replace('danger','primary');
+  setConnStatus(false);
+  try { if (reader) { await reader.cancel(); } } catch(e) {}
+  reader = null;
+  try { if (port && port.readable) { await port.close(); } } catch(e) {}
+  port = null;
+  log(`[${ts()}] 串口已关闭`);
+  btn.disabled = true;
+  document.getElementById('portName').textContent = '选择串口';
+}
+
+function setConnStatus(connected, baud) {
+  const el = document.getElementById('connStatus');
+  if (connected) {
+    el.className = 'status-dot ok';
+    el.querySelector('span').textContent = `已连接 ${baud}bps`;
+  } else {
+    el.className = 'status-dot';
+    el.querySelector('span').textContent = '未连接';
+  }
+}
+
+// ── Read loop ──────────────────────────────────────────────────────────
+async function readLoop() {
+  if (!port || !port.readable) return;
+  reader = port.readable.getReader();
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      if (value) {
+        const merged = new Uint8Array(rxBuf.length + value.length);
+        merged.set(rxBuf); merged.set(value, rxBuf.length);
+        rxBuf = merged;
+        parseBuffer();
+      }
+    }
+  } catch (e) {
+    log(`[${ts()}] 读取错误: ${e.message}`, 'err');
+  } finally {
+    reader.releaseLock(); reader = null;
+  }
+}
+
+function parseBuffer() {
+  while (rxBuf.length >= 34) {
+    let start = -1;
+    for (let i = 0; i < rxBuf.length - 1; i++) {
+      if (rxBuf[i] === 0xA5 && rxBuf[i+1] === 0x5A) { start = i; break; }
+    }
+    if (start === -1) { rxBuf = rxBuf.slice(-1); break; }
+    if (start > 0) rxBuf = rxBuf.slice(start);
+    if (rxBuf.length < 34) break;
+    const frame = rxBuf.slice(0, 34);
+    rxBuf = rxBuf.slice(34);
+    if (frame[2] !== 0x01 || frame[3] !== 27 || frame[32] !== 0x0D || frame[33] !== 0x0A) continue;
+    let chk = 0;
+    for (let i = 4; i < 31; i++) chk ^= frame[i];
+    if (chk !== frame[31]) { log(`[${ts()}] 帧校验错误: 期望 ${frame[31].toString(16).toUpperCase()} 计算 ${chk.toString(16).toUpperCase()}`, 'err'); continue; }
+    parseFrame(frame.slice(4, 31));
+  }
+}
+
+function parseFrame(data) {
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  // 总电压 uint16 LE / 100
+  const totalV = view.getUint16(0, true) / 100;
+  // 单体电压 5×(1B idx + 2B uint16 / 1000)
+  const cellMap = {};
+  for (let i = 0; i < 5; i++) {
+    const idx = data[2 + i*3];
+    const v = view.getUint16(3 + i*3, true) / 1000;
+    if (idx < 5) cellMap[idx] = v;
+  }
+  latestCells = [0,1,2,3,4].map(i => cellMap[i] ?? null);
+  // SOC uint16 LE / 100
+  const soc = view.getUint16(17, true) / 100;
+  // ── 均衡状态（byte19）：0=未开启 1=等待电压条件 2=极化恢复中 3=均衡中 ──
+  const balState = data[19];
+  const balActive = balState > 0;
+  // 均衡电芯位图 uint16 LE（bytes 20-21）
+  const balFlags = view.getUint16(20, true);
+  // Current int16 LE
+  const curRaw = view.getInt16(22, true);
+  // Temp int16 LE / 10
+  const temp = view.getInt16(24, true) / 10;
+  // SOC mode
+  const socMode = data.length > 26 ? ({0:'静置开路电压法',1:'工作安时积分法',2:'极化消除安时积分法'}[data[26]] || '--') : '--';
+
+  latestSOC = soc; latestCurrentMA = curRaw;
+  latestTotalV = totalV; latestTemp = temp;
+  latestSOCMode = socMode; balEn = balActive;
+
+  // Update UI
+  document.getElementById('stSOC').textContent = soc.toFixed(2) + '%';
+  document.getElementById('stSOCMode').textContent = socMode;
+  document.getElementById('stCurrent').textContent = Math.abs(curRaw).toFixed(2) + ' mA';
+  document.getElementById('stTemp').textContent = '温度：' + temp.toFixed(1) + ' ℃';
+  document.getElementById('stVoltage').textContent = totalV.toFixed(2) + ' V';
+
+  // Work mode
+  const curA = curRaw / 1000;
+  let mode = Math.abs(curA) < 0.05 ? '待机' : curA > 0 ? '充电中' : '放电中';
+  if (balActive) mode += ' + 均衡';
+  document.getElementById('stMode').textContent = mode;
+
+  // ── 均衡状态显示（四档）──
+  const balCells = [0,1,2,3,4].filter(i => balFlags & (1 << i)).map(i => `C${i+1}`);
+  const stBalEl = document.getElementById('stBal');
+  stBalEl.textContent = BAL_TEXT[balState] ?? '--';
+  stBalEl.style.color = BAL_COLOR[balState] ?? 'var(--tx2)';
+
+  const stBalCellEl = document.getElementById('stBalCell');
+  if (balState === 0) {
+    stBalCellEl.textContent = '--';
+  } else if (balState === 1) {
+    stBalCellEl.textContent = '等待电压差满足均衡阈值';
+  } else if (balState === 2) {
+    stBalCellEl.textContent = '等待极化消除计时结束';
+  } else {
+    // balState === 3
+    stBalCellEl.textContent = balCells.length ? `正在均衡：${balCells.join('、')}` : '均衡中';
+  }
+
+  // Cell voltages
+  const validCells = latestCells.filter(v => v !== null);
+  const minV = validCells.length ? Math.min(...validCells) : null;
+  for (let i = 0; i < 5; i++) {
+    const el = document.getElementById('cell' + i);
+    const v = latestCells[i];
+    el.querySelector('.cell-v').textContent = v !== null ? v.toFixed(3) : '--';
+    el.classList.toggle('min-cell', v !== null && v === minV && validCells.length > 1);
+  }
+
+  // 同步均衡按钮状态
+  if (!dscActive) {
+    balOn = balActive;
+    const bBtn = document.getElementById('btnBalance');
+    bBtn.textContent = balActive ? '关闭均衡' : '开启均衡';
+    bBtn.classList.toggle('on', balActive);
+    document.getElementById('indBalance').className = 'indicator ' + (BAL_IND[balState] ?? '');
+  }
+}
+
+// ── Send ───────────────────────────────────────────────────────────────
+async function sendCmd(data) {
+  if (!port || !port.writable) { log(`[${ts()}] 未连接串口，无法发送`, 'err'); return; }
+  const w = port.writable.getWriter();
+  try {
+    await w.write(typeof data === 'string' ? new TextEncoder().encode(data) : data);
+    log(`[${ts()}] TX: ${typeof data === 'string' ? data : Array.from(data).map(b=>b.toString(16).toUpperCase().padStart(2,'0')).join(' ')}`, 'tx');
+  } finally { w.releaseLock(); }
+}
+
+document.getElementById('btnSend').addEventListener('click', sendText);
+document.getElementById('sendInput').addEventListener('keydown', e => { if (e.key === 'Enter') sendText(); });
+
+function sendText() {
+  const txt = document.getElementById('sendInput').value;
+  if (!txt) return;
+  const eol = document.getElementById('eolSel').value.replace(/\\n/g,'\n').replace(/\\r/g,'\r');
+  sendCmd(txt + eol);
+  document.getElementById('sendInput').value = '';
+}
+
+document.getElementById('btnClear').addEventListener('click', () => {
+  document.getElementById('logBody').innerHTML = '';
+});
+
+// ── Control buttons ────────────────────────────────────────────────────
+document.getElementById('btnCharge').addEventListener('click', () => {
+  chargeOn = !chargeOn;
+  sendCmd(chargeOn ? '3' : '4');
+  const btn = document.getElementById('btnCharge');
+  btn.textContent = chargeOn ? '关闭充电' : '开启充电';
+  btn.classList.toggle('on', chargeOn);
+  document.getElementById('indCharge').className = 'indicator ' + (chargeOn ? 'green' : '');
+});
+
+document.getElementById('btnDischarge').addEventListener('click', () => {
+  dscActive = !dscActive;
+  sendCmd(dscActive ? '1' : '2');
+  const btn = document.getElementById('btnDischarge');
+  btn.textContent = dscActive ? '关闭放电' : '开启放电';
+  btn.classList.toggle('on', dscActive);
+  document.getElementById('indDischarge').className = 'indicator ' + (dscActive ? 'green' : '');
+
+  const chgBtn = document.getElementById('btnCharge');
+  const balBtn = document.getElementById('btnBalance');
+  chgBtn.disabled = dscActive;
+  balBtn.disabled = dscActive;
+  if (dscActive) {
+    document.getElementById('indCharge').className = 'indicator red';
+    document.getElementById('indBalance').className = 'indicator red';
+    chargeOn = false; chgBtn.textContent = '开启充电'; chgBtn.classList.remove('on');
+  } else {
+    document.getElementById('indCharge').className = 'indicator';
+    document.getElementById('indBalance').className = 'indicator';
+  }
+});
+
+document.getElementById('btnBalance').addEventListener('click', () => {
+  balOn = !balOn;
+  sendCmd(balOn ? '5' : '6');
+  const btn = document.getElementById('btnBalance');
+  btn.textContent = balOn ? '关闭均衡' : '开启均衡';
+  btn.classList.toggle('on', balOn);
+});
+
+// ── SOC collection ─────────────────────────────────────────────────────
+document.getElementById('btnSoc').addEventListener('click', toggleSOC);
+
+function toggleSOC() {
+  const btn = document.getElementById('btnSoc');
+  const txt = document.getElementById('socBtnTxt');
+  if (socTimer) {
+    clearInterval(socTimer); socTimer = null;
+    btn.classList.remove('on');
+    txt.textContent = '开启 SOC 采集';
+    log(`[${ts()}] SOC采集已停止，共 ${socSamples.length} 条`);
+    saveSOC();
+  } else {
+    socSamples = [];
+    updateSocCount();
+    socTimer = setInterval(sampleSOC, 1000);
+    btn.classList.add('on');
+    txt.textContent = '停止 SOC 采集';
+    log(`[${ts()}] SOC采集已开启（1Hz）`);
+  }
+}
+
+function sampleSOC() {
+  if (latestSOC === null || latestCurrentMA === null) return;
+  const validCells = latestCells.filter(v => v !== null);
+  const minV = validCells.length ? Math.min(...validCells) : null;
+  const row = {
+    '时间': new Date().toISOString().replace('T',' ').slice(0,19),
+    'SOC(%)': latestSOC.toFixed(2),
+    'SOC估算模式': latestSOCMode,
+    '电池组电压(V)': latestTotalV !== null ? latestTotalV.toFixed(2) : '--',
+  };
+  for (let i = 0; i < 5; i++)
+    row[`C${i+1}电压(V)`] = latestCells[i] !== null ? latestCells[i].toFixed(3) : '--';
+  row['最小电芯电压(V)'] = minV !== null ? minV.toFixed(3) : '--';
+  row['电流(mA)'] = latestCurrentMA.toFixed(2);
+  row['温度(℃)'] = latestTemp !== null ? latestTemp.toFixed(1) : '--';
+  row['充电'] = chargeOn ? '开启' : '关闭';
+  row['放电'] = dscActive ? '开启' : '关闭';
+  row['均衡'] = balEn ? '开启' : '关闭';
+  socSamples.push(row);
+  updateSocCount();
+}
+
+function updateSocCount() {
+  document.getElementById('socCount').textContent = socSamples.length ? `${socSamples.length} 条` : '';
+}
+
+function saveSOC() {
+  if (!socSamples.length) { log(`[${ts()}] 无采集数据`); return; }
+  const headers = Object.keys(socSamples[0]);
+  const rows = [headers.join(','), ...socSamples.map(r => headers.map(h => csvCell(r[h])).join(','))];
+  const csv = '﻿' + rows.join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const name = `SOC采集_${new Date().toISOString().replace(/[T:]/g,'').slice(0,15)}.csv`;
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 100);
+  log(`[${ts()}] 已下载: ${name}`);
+  toast('CSV 已下载：' + name);
+}
+
+function csvCell(v) {
+  let s = String(v ?? '');
+  if (/[",\n\r]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+  return s;
+}
+
+// ── Theme ──────────────────────────────────────────────────────────────
+document.getElementById('btnTheme').addEventListener('click', () => {
+  const lt = document.body.classList.toggle('lt');
+  const ico = document.getElementById('themeIco');
+  ico.innerHTML = lt
+    ? '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="currentColor" stroke="none"/>'
+    : '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>';
+});
+
+// ── Toast ──────────────────────────────────────────────────────────────
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2500);
+}
+</script>
+</body>
+</html>
