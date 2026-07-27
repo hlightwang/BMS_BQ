@@ -2,39 +2,40 @@
 #include "bms_info.h"
 
 
-// 计算SOC
+// 电池SOC
 float bat_soc = 0;
 
-//电芯电压采集和处理任务
+// 电芯电压采集任务
 void Cell_task(void *pvParameters);
 #define CELL_TASK_STACK_SIZE 128
 #define CELL_TASK_PRIORITY 4
 TaskHandle_t xCellTaskHandle;
 
-//温度采集任务
+// 温度采集任务
 void Temp_task(void *pvParameters);
 #define TEMP_TASK_STACK_SIZE 128
 #define TEMP_TASK_PRIORITY 3
 TaskHandle_t xTempTaskHandle;
 
-//数据分析任务入口
+// 数据分析任务
 void BMS_AnalysisTaskEntry(void *pvParameters);
 #define ANALYSIS_TASK_STACK_SIZE 128
 #define ANALYSIS_TASK_PRIORITY 2
 TaskHandle_t xAnalysisTaskHandle;
 
-//监控主任务
+// 电池监控任务
 void BMS_BatteryMonitorTaskEntry(void *pvParameters);
 #define BatteryMonitor_task_STACK_SIZE 128
 #define BatteryMonitor_task_TASK_PRIORITY 2
 TaskHandle_t xBatteryMonitorTaskHandle;
 
-//能量管理任务入口
+// 能量管理任务
 void BMS_EnergyManageTaskEntry(void *pvParameters);
 #define EnergyManage_task_STACK_SIZE 128
 #define EnergyManage_task_TASK_PRIORITY 2
 TaskHandle_t xEnergyManageTaskHandle;
-//能量管理定时器
+
+// 均衡定时器
 void BMS_BlanceTimerEntry(TimerHandle_t xTimer);
 TimerHandle_t pTimerBalance;
 
@@ -45,34 +46,34 @@ void BMS_InfoSendTaskEntry(void *pvParameters);
 
 void App_freeRtos_Start(void)
 {
-    // //电芯电压采集和处理任务
+    // // 电芯电压采集任务
     // xTaskCreate(Cell_task, "Cell_task", CELL_TASK_STACK_SIZE, NULL, CELL_TASK_PRIORITY, &xCellTaskHandle);
-    // //温度采集任务
+    // // 温度采集任务
     // xTaskCreate(Temp_task, "Temp_task", TEMP_TASK_STACK_SIZE, NULL, TEMP_TASK_PRIORITY, &xTempTaskHandle);
-    // //计算SOC任务
+    // // 计算SOC任务
     // xTaskCreate(BMS_AnalysisTaskEntry, "BMS_AnalysisTask", ANALYSIS_TASK_STACK_SIZE, NULL, ANALYSIS_TASK_PRIORITY, &xAnalysisTaskHandle);
-    //监控主任务
+    // 电池监控任务
     xTaskCreate(BMS_BatteryMonitorTaskEntry, "BMS_BatteryMonitorTask", BatteryMonitor_task_STACK_SIZE, NULL, BatteryMonitor_task_TASK_PRIORITY, &xBatteryMonitorTaskHandle);
     xTaskCreate(BMS_AnalysisTaskEntry, "BMS_AnalysisTask", ANALYSIS_TASK_STACK_SIZE, NULL, ANALYSIS_TASK_PRIORITY, &xAnalysisTaskHandle);
-    //能量管理任务入口
+    // 能量管理任务
     xTaskCreate(BMS_EnergyManageTaskEntry, "BMS_EnergyManageTask", EnergyManage_task_STACK_SIZE, NULL, EnergyManage_task_TASK_PRIORITY, &xEnergyManageTaskHandle);
     xTaskCreate(BMS_InfoSendTaskEntry, "BMS_InfoSendTask", BMS_InfoSend_STACK_SIZE, NULL, BMS_InfoSend_PRIORITY, &xInfoSendTaskHandle);
     pTimerBalance = xTimerCreate("BMS_EnergyTimer", pdMS_TO_TICKS(1000), pdFALSE, NULL, BMS_BlanceTimerEntry);
     vTaskStartScheduler();
 }
 
-//电芯电压采集和处理任务
+// 电芯电压采集任务
 void Cell_task(void *pvParameters)
 {
     BQ769x0_Init();
-    // 检测I2C通信设备
+    // 测试I2C通信设备
     printf("=== I2C通信测试 ===\r\n");
     static int init_count = 0;
 
     init_count++;
     printf("=== Cell_task第%d次初始化 ===\r\n", init_count);  // 应该只打印一次
 
-    // 尝试写一个寄存器
+    // 测试写一个寄存器
     if(BQ769x0_WriteReg(BQ_SYS_CTRL1, 0x01) == 0) {
         printf("I2C写入成功\r\n");
     } else {
@@ -93,34 +94,25 @@ void Cell_task(void *pvParameters)
         BMS_HAL_MonitorGetAllCellVoltage();
         // 读取电池总电压
         BMS_HAL_MonitorGetBatteryVoltage();
-        //读取输出电流
+        // 读取输出电流
         BMS_HAL_MonitorGetOutputCurrent();
 
         vTaskDelay(1000);
     }
 }
 
-//温度采集任务
+// 温度采集任务
 void Temp_task(void *pvParameters)
 {
     while (1)
     {
-        //负载检测
-        if(BQ769x0_LoadDetect())
-        {
-            printf("检测到负载\r\n");
-        }
-        else
-        {
-            printf("未检测到负载\r\n");
-        }
-        //获取电池温度
+        // 读取电池温度
         BMS_HAL_MonitorGetTemperature();
         vTaskDelay(1000);
     }
 }
 
-//计算SOC任务
+// 计算SOC任务
 void Soc_task(void *pvParameters)
 {
     while (1)

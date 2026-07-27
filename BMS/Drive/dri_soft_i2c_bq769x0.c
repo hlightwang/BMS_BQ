@@ -1,4 +1,4 @@
-Ôªø
+
 #include "dri_soft_i2c_bq769x0.h"
 
 static uint16_t BQ769_Gain;
@@ -7,6 +7,27 @@ static int8_t   BQ769_Offset;
 
 static RegisterGroup Registers = {0};
 BQ769X0_SampleDataTypedef BQ769_SampleData = {0};
+
+/*
+ * @brief: Ω´µ◊≤„∑µªÿΩ·π˚◊™ªªŒ™BQ769X0Ω·π˚¿‡–Õ
+ */
+static BQ769X0_ResultTypedef BQ769x0_ConvertResult(uint8_t result)
+{
+    switch(result)
+    {
+        case 0u:
+            return BQ_RESULT_OK;
+
+        case 1u:
+            return BQ_RESULT_I2C_ERROR;
+
+        case 2u:
+            return BQ_RESULT_CRC_ERROR;
+
+        default:
+            return BQ_RESULT_VERIFY_ERROR;
+    }
+}
 
 /*****************************************************************************
  * Basic register read / write (CRC enabled)
@@ -196,12 +217,16 @@ void BQ769x0_Init(void)
     Registers.SysCtrl1.SysCtrl1Byte = 0x18;   /* ADC_EN | TEMP_SEL */
     Registers.SysCtrl2.SysCtrl2Byte = 0x40;   /* CC_EN, CHG/DSG remain off */
 
-    Registers.Protect1.Protect1Bit.SCD_DELAY  = BQ_SCD_DELAY_400us;
-    Registers.Protect1.Protect1Bit.SCD_THRESH = 0x07;
+    Registers.Protect1.Protect1Byte = 0u;   
+    Registers.Protect1.Protect1Bit. RSNS = BMS_RSNS;
+    Registers.Protect1.Protect1Bit.SCD_DELAY  = BMS_SCD_DELAY;
+    Registers.Protect1.Protect1Bit.SCD_THRESH = BMS_SCD_THRESHOLD;
 
-    Registers.Protect2.Protect2Bit.OCD_DELAY  = BQ_OCD_DELAY_1280ms;
-    Registers.Protect2.Protect2Bit.OCD_THRESH = 0x0F;
+    Registers.Protect2.Protect2Byte = 0u;
+    Registers.Protect2.Protect2Bit.OCD_DELAY  = BMS_OCD_DELAY;
+    Registers.Protect2.Protect2Bit.OCD_THRESH = BMS_OCD_THRESHOLD;
 
+    Registers.Protect3.Protect3Byte = 0u;
     Registers.Protect3.Protect3Bit.OV_DELAY = BQ_OV_DELAY_2s;
     Registers.Protect3.Protect3Bit.UV_DELAY = BQ_UV_DELAY_4s;
 
@@ -236,6 +261,25 @@ void BQ769x0_Init(void)
     printf("uv_trip  :%02x\r\n", bq_data[6]);
     printf("cc_cfg   :%02x\r\n", bq_data[7]);
     printf("Init done\r\n");
+
+    BQ769X0_ResultTypedef verifyResult;
+
+    // ºÏ≤È±£ª§≈‰÷√ «∑Ò’˝»∑
+    verifyResult = BQ769x0_VerifyProtectionConfig();
+
+    if(verifyResult == BQ_RESULT_OK)
+    {
+        printf("BQ protection config verify OK\r\n");
+    }
+    else
+    {
+        printf("BQ protection config verify failed: %d\r\n",
+            (int)verifyResult);
+
+        /* –£—È ß∞‹£¨»∑±£MOS±£≥÷πÿ±’ */
+        BQ769x0_SetChargeMos(false);
+        BQ769x0_SetDischargeMos(false);
+    }
 }
 
 /*****************************************************************************
@@ -302,24 +346,64 @@ float BQ769x0_GetTemperature(void)
  * Control
  *****************************************************************************/
 
-void BQ769x0_Control_CHG_DSG(BQ769X0_ControlTypedef ControlType, BQ769X0_StateTypedef NewState)
+BQ769X0_ResultTypedef BQ769x0_Control_CHG_DSG(BQ769X0_ControlTypedef ControlType, BQ769X0_StateTypedef NewState)
 {
-    if(NewState == BQ_STATE_ENABLE)
-        Registers.SysCtrl2.SysCtrl2Byte |= ControlType;
-    else
-        Registers.SysCtrl2.SysCtrl2Byte &= ~ControlType;
-    BQ769x0_WriteReg(BQ_SYS_CTRL2, Registers.SysCtrl2.SysCtrl2Byte);
-}
-
-bool BQ769x0_LoadDetect(void)
-{
-    BQ769x0_ReadReg(BQ_SYS_CTRL1, &Registers.SysCtrl1.SysCtrl1Byte);
-    if(Registers.SysCtrl2.SysCtrl2Bit.CHG_ON == 0)
+    bool enable;
+    
+    if((NewState != BQ_STATE_ENABLE) && (NewState != BQ_STATE_DISABLE))
     {
-        if(Registers.SysCtrl1.SysCtrl1Bit.LOAD_PRESENT)
-            return true;
+        return BQ_RESULT_INVALID_ARG;
     }
-    return false;
+
+    enable = (NewState == BQ_STATE_ENABLE);
+
+    switch(ControlType)
+    {
+        case CHG_CONTROL:
+            return BQ769x0_SetChargeMos(enable);
+
+        case DSG_CONTROL:
+            return BQ769x0_SetDischargeMos(enable);
+
+        default:
+            return BQ_RESULT_INVALID_ARG;
+    }
+
+
+}
+/*
+result = BQ769x0_LoadDetect(&loadPresent);
+
+if(result == BQ_RESULT_OK)
+{
+     ÷ª”–’‚¿Ô≤≈ƒ‹œ‡–≈loadPresent 
+}
+else
+{
+     ∑¢…˙I2CªÚCRC¥ÌŒÛ 
+}
+*/
+BQ769X0_ResultTypedef BQ769x0_LoadDetect(bool *loadPresent)
+{
+    uint8_t sysCtrl1;
+    uint8_t result;
+
+    if(loadPresent == NULL)
+    {
+        return BQ_RESULT_INVALID_ARG;
+    }
+    /* ƒ¨»œŒ™Œ¥ºÏ≤‚µΩ∏∫‘ÿ */
+    *loadPresent = false;
+    /* ∂¡»°’Ê µSYS_CTRL1 */
+    result = BQ769x0_ReadReg(BQ_SYS_CTRL1, &sysCtrl1);
+
+    if(result != 0u)
+    {
+        return BQ769x0_ConvertResult(result);
+    }
+
+    *loadPresent = ((sysCtrl1 & BQ_SYS_CTRL1_LOAD_PRESENT) != 0u);
+    return BQ_RESULT_OK;
 }
 
 void BQ769x0_EnterShipMode(void)
@@ -382,3 +466,262 @@ void BQ769X0_OVPThresholdSet(uint16_t OVPThreshold_mv)
     BQ769x0_WriteReg(BQ_OV_TRIP, Registers.OVTrip);
 }
 
+/*
+@brief: ∂¡»°SYS_STAT
+*/
+BQ769X0_ResultTypedef BQ769x0_ReadSysStat(uint8_t *status)
+{
+    uint8_t result;
+
+    if(status == NULL)
+    {
+        return BQ_RESULT_INVALID_ARG;
+    }
+
+    result = BQ769x0_ReadReg(BQ_SYS_STAT, status);
+
+    return BQ769x0_ConvertResult(result);
+}
+
+/*
+@brief: –¥1«Â≥˝SYS_STAT
+*/
+BQ769X0_ResultTypedef BQ769x0_ClearSysStat(uint8_t mask)
+{
+    uint8_t validMask;
+    uint8_t result;
+
+    validMask = mask & (BQ_SYS_STAT_FAULT_MASK | BQ_SYS_STAT_CC_READY);
+
+    if(validMask == 0u)
+    {
+        return BQ_RESULT_INVALID_ARG;
+    }
+
+    result = BQ769x0_WriteReg(BQ_SYS_STAT, validMask);
+
+    return BQ769x0_ConvertResult(result);
+}
+
+/*
+@brief: ∂¡»°SYS_CTRL2
+*/
+BQ769X0_ResultTypedef BQ769x0_ReadSysCtrl2(uint8_t *value)
+{
+    uint8_t result;
+
+    if(value == NULL)
+    {
+        return BQ_RESULT_INVALID_ARG;
+    }
+
+    result = BQ769x0_ReadReg(BQ_SYS_CTRL2, value);
+
+    return BQ769x0_ConvertResult(result);
+}
+
+/*
+@brief: øÿ÷∆CHG MOS
+*/
+BQ769X0_ResultTypedef BQ769x0_SetChargeMos(bool enable)
+{
+    uint8_t value;
+    uint8_t verifyValue;
+    uint8_t result;
+
+    /* œ»∂¡»°–æ∆¨÷–µƒ’Ê µSYS_CTRL2 */
+    result = BQ769x0_ReadReg(BQ_SYS_CTRL2, &value);
+    if(result != 0u)
+    {
+        return BQ769x0_ConvertResult(result);
+    }
+
+    if(enable)
+    {
+        value |= BQ_SYS_CTRL2_CHG_ON;
+    }
+    else
+    {
+        value &= (uint8_t)(~BQ_SYS_CTRL2_CHG_ON);
+    }
+
+    /* –¥»Î–ﬁ∏ƒ∫Ûµƒ÷µ */
+    result = BQ769x0_WriteReg(BQ_SYS_CTRL2, value);
+    if(result != 0u)
+    {
+        return BQ769x0_ConvertResult(result);
+    }
+
+    /* ÷ÿ–¬∂¡ªÿ»∑»œ */
+    result = BQ769x0_ReadReg(BQ_SYS_CTRL2, &verifyValue);
+    if(result != 0u)
+    {
+        return BQ769x0_ConvertResult(result);
+    }
+
+    if(enable)
+    {
+        if((verifyValue & BQ_SYS_CTRL2_CHG_ON) == 0u)
+        {
+            return BQ_RESULT_VERIFY_ERROR;
+        }
+    }
+    else
+    {
+        if((verifyValue & BQ_SYS_CTRL2_CHG_ON) != 0u)
+        {
+            return BQ_RESULT_VERIFY_ERROR;
+        }
+    }
+
+    return BQ_RESULT_OK;
+}
+
+/*
+@brief: øÿ÷∆DSG MOS
+*/
+BQ769X0_ResultTypedef BQ769x0_SetDischargeMos(bool enable)
+{
+    uint8_t value;
+    uint8_t verifyValue;
+    uint8_t result;
+
+    /* ∂¡»°’Ê µSYS_CTRL2 */
+    result = BQ769x0_ReadReg(BQ_SYS_CTRL2, &value);
+    if(result != 0u)
+    {
+        return BQ769x0_ConvertResult(result);
+    }
+
+    if(enable)
+    {
+        value |= BQ_SYS_CTRL2_DSG_ON;
+    }
+    else
+    {
+        value &= (uint8_t)(~BQ_SYS_CTRL2_DSG_ON);
+    }
+
+    result = BQ769x0_WriteReg(BQ_SYS_CTRL2, value);
+    if(result != 0u)
+    {
+        return BQ769x0_ConvertResult(result);
+    }
+
+    result = BQ769x0_ReadReg(BQ_SYS_CTRL2, &verifyValue);
+    if(result != 0u)
+    {
+        return BQ769x0_ConvertResult(result);
+    }
+
+    if(enable)
+    {
+        if((verifyValue & BQ_SYS_CTRL2_DSG_ON) == 0u)
+        {
+            return BQ_RESULT_VERIFY_ERROR;
+        }
+    }
+    else
+    {
+        if((verifyValue & BQ_SYS_CTRL2_DSG_ON) != 0u)
+        {
+            return BQ_RESULT_VERIFY_ERROR;
+        }
+    }
+
+    return BQ_RESULT_OK;
+}
+
+/*
+@brief: —È÷§±£ª§≈‰÷√ «∑Ò’˝»∑
+*/
+BQ769X0_ResultTypedef BQ769x0_VerifyProtectionConfig(void)
+{
+    uint8_t data[8];
+    uint8_t result;
+
+    uint8_t expectedProtect1;
+    uint8_t expectedProtect2;
+    uint8_t expectedProtect3;
+
+    expectedProtect1 =
+        (uint8_t)((BMS_RSNS << 7) |
+                  (BMS_SCD_DELAY << 3) |
+                   BMS_SCD_THRESHOLD);
+
+    expectedProtect2 =
+        (uint8_t)((BMS_OCD_DELAY << 4) |
+                   BMS_OCD_THRESHOLD);
+
+    expectedProtect3 =
+        (uint8_t)((BQ_UV_DELAY_4s << 6) |
+                  (BQ_OV_DELAY_2s << 4));
+
+    /*
+     * ¥”SYS_CTRL1ø™ º¡¨–¯∂¡»°£∫
+     *
+     * data[0] = SYS_CTRL1
+     * data[1] = SYS_CTRL2
+     * data[2] = PROTECT1
+     * data[3] = PROTECT2
+     * data[4] = PROTECT3
+     * data[5] = OV_TRIP
+     * data[6] = UV_TRIP
+     * data[7] = CC_CFG
+     */
+    result = BQ769x0_ReadRegsWithCRC(
+        BQ_SYS_CTRL1,
+        data,
+        8u);
+
+    if(result != 0u)
+    {
+        return BQ769x0_ConvertResult(result);
+    }
+
+    if(data[0] != 0x18u)
+    {
+        return BQ_RESULT_VERIFY_ERROR;
+    }
+
+    /*
+     * ∫ˆ¬‘CHG_ON∫ÕDSG_ON£¨÷ªºÏ≤È∏ﬂ6Œª°£
+     * ’˝≥£”¶Œ™CC_EN=1£¨∆‰”‡øÿ÷∆ŒªŒ™0°£
+     */
+    if((data[1] & 0xFCu) != 0x40u)
+    {
+        return BQ_RESULT_VERIFY_ERROR;
+    }
+
+    if(data[2] != expectedProtect1)
+    {
+        return BQ_RESULT_VERIFY_ERROR;
+    }
+
+    if(data[3] != expectedProtect2)
+    {
+        return BQ_RESULT_VERIFY_ERROR;
+    }
+
+    if(data[4] != expectedProtect3)
+    {
+        return BQ_RESULT_VERIFY_ERROR;
+    }
+
+    if(data[5] != Registers.OVTrip)
+    {
+        return BQ_RESULT_VERIFY_ERROR;
+    }
+
+    if(data[6] != Registers.UVTrip)
+    {
+        return BQ_RESULT_VERIFY_ERROR;
+    }
+
+    if(data[7] != 0x19u)
+    {
+        return BQ_RESULT_VERIFY_ERROR;
+    }
+
+    return BQ_RESULT_OK;
+}

@@ -30,7 +30,7 @@
 
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN TD */
-extern void xportsystickhandler(void);
+extern void xPortSysTickHandler(void);
 /* USER CODE END TD */
 
 /* Private define ------------------------------------------------------------*/

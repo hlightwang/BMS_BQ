@@ -9,32 +9,32 @@
 #include "bms_hal_control.h"
 
 /**
- * @brief ���ڵ�о���������ݽṹ��
+ * @brief 处理单体电压数据结构体
  */
 typedef struct 
 {
-    float CellVoltage;     // ��о��ѹ
-    uint8_t CellNumber;    // ��о���
+    float CellVoltage;     // 单体电压
+    uint8_t CellNumber;    // 单体编号
 }BMS_ProcessCellDataTypedef;
 
 /**
- * @brief BMS��������ܽṹ��
+ * @brief BMS监控数据结构体
  */
 typedef struct
 {
-    float CellTemp[BQ_TEM_NUM];             // ��о�¶�
-    float TsxTemperature;                   // ���������¶�
-    float BatteryVoltage;                   // ����ܵ�ѹ
-    float OutputCurrent;                    // �������
-    float PrimaryCellVoltage[BQ_CELL_NUM];  // ԭʼ��о��ѹ
-    BMS_ProcessCellDataTypedef ProcessCellVoltage[BQ_CELL_NUM]; // �������о��ѹ
+    float CellTemp[BQ_TEM_NUM];             // 单体温度
+    float TsxTemperature;                   // 采样芯片温度
+    float BatteryVoltage;                   // 电池总电压
+    float OutputCurrent;                    // 输出电流
+    float PrimaryCellVoltage[BQ_CELL_NUM];  // 原始单体电压
+    BMS_ProcessCellDataTypedef ProcessCellVoltage[BQ_CELL_NUM]; // 处理后单体电压
 }BMS_MonitorDataTypedef;
 
-// ȫ�ֱ�������
+// 全局变量声明
 extern BMS_MonitorDataTypedef BMS_MonitorData;
 extern BMS_GlobalParamTypedef BMS_GlobalParam;
 
-// ��ؼ��������ں���
+// 电池监控任务入口函数
 void BMS_BatteryMonitorTaskEntry(void *pvParameters);
 
 #endif

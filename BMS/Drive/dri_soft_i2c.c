@@ -1,33 +1,33 @@
-ï»¿#include "dri_soft_i2c.h"
+#include "dri_soft_i2c.h"
 
-/* å»¶æ—¶å‡½æ•°ï¼Œç”¨äºæ§åˆ¶è½¯ä»¶I2Cæ—¶åº */
+/* ÑÓÊ±º¯Êı£¬ÓÃÓÚ¿ØÖÆÈí¼şI2CÊ±Ğò */
 static void I2C_Delay(void)
 {
     uint16_t i = 50;
     while(i--) __NOP();
 }
 
-/* I2Cå¼•è„šåˆå§‹åŒ– */
+/* I2CÒı½Å³õÊ¼»¯ */
 void I2C_Init(void)
 {
     GPIO_InitTypeDef GPIO_InitStruct = {0};
     
-    /* ä½¿èƒ½GPIOç«¯å£æ—¶é’Ÿ */
+    /* Ê¹ÄÜGPIO¶Ë¿ÚÊ±ÖÓ */
     SOFT_I2C_GPIO_CLK_ENABLE();
     
-    /* é…ç½®SCLä¸SDAå¼•è„šä¸ºå¼€æ¼è¾“å‡ºæ¨¡å¼ */
+    /* ÅäÖÃSCLÓëSDAÒı½ÅÎª¿ªÂ©Êä³öÄ£Ê½ */
     GPIO_InitStruct.Pin = SOFT_I2C_SCL_PIN | SOFT_I2C_SDA_PIN;
     GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_OD;
     GPIO_InitStruct.Pull = GPIO_PULLUP;
     GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
     HAL_GPIO_Init(SOFT_I2C_GPIO_PORT, &GPIO_InitStruct);
     
-    /* ç©ºé—²çŠ¶æ€å°†SCLã€SDAæ‹‰é«˜ */
+    /* ¿ÕÏĞ×´Ì¬½«SCL¡¢SDAÀ­¸ß */
     I2C_SCL_H();
     I2C_SDA_H();
 }
 
-/* I2Cèµ·å§‹ä¿¡å· */
+/* I2CÆğÊ¼ĞÅºÅ */
 void I2C_Start(void)
 {
     I2C_SDA_H();
@@ -38,7 +38,7 @@ void I2C_Start(void)
     I2C_SCL_L();
 }
 
-/* I2Cåœæ­¢ä¿¡å· */
+/* I2CÍ£Ö¹ĞÅºÅ */
 void I2C_Stop(void)
 {
     I2C_SDA_L();
@@ -50,7 +50,7 @@ void I2C_Stop(void)
     I2C_Delay();
 }
 
-/* ç­‰å¾…ä»æœºåº”ç­”ä¿¡å· */
+/* µÈ´ı´Ó»úÓ¦´ğĞÅºÅ */
 uint8_t I2C_WaitAck(void)
 {
     uint16_t timeout = 1000;
@@ -65,16 +65,16 @@ uint8_t I2C_WaitAck(void)
         if(--timeout == 0)
         {
             I2C_SCL_L();
-            return 1;  // æ— åº”ç­”ï¼Œè¶…æ—¶å¤±è´¥
+            return 1;  // ÎŞÓ¦´ğ£¬³¬Ê±Ê§°Ü
         }
     }
     
     I2C_SCL_L();
     I2C_Delay();
-    return 0;  // æˆåŠŸæ”¶åˆ°åº”ç­”
+    return 0;  // ³É¹¦ÊÕµ½Ó¦´ğ
 }
 
-/* ä¸»æœºå‘é€åº”ç­”ä¿¡å· */
+/* Ö÷»ú·¢ËÍÓ¦´ğĞÅºÅ */
 void I2C_SendAck(void)
 {
     I2C_SDA_L();
@@ -85,7 +85,7 @@ void I2C_SendAck(void)
     I2C_Delay();
 }
 
-/* ä¸»æœºå‘é€éåº”ç­”ä¿¡å· */
+/* Ö÷»ú·¢ËÍ·ÇÓ¦´ğĞÅºÅ */
 void I2C_SendNoAck(void)
 {
     I2C_SDA_H();
@@ -96,7 +96,7 @@ void I2C_SendNoAck(void)
     I2C_Delay();
 }
 
-/* I2Cå‘é€ä¸€ä¸ªå­—èŠ‚æ•°æ® */
+/* I2C·¢ËÍÒ»¸ö×Ö½ÚÊı¾İ */
 void I2C_SendByte(uint8_t byte)
 {
     uint8_t i;
@@ -117,7 +117,7 @@ void I2C_SendByte(uint8_t byte)
     I2C_SDA_H();
 }
 
-/* I2Cè¯»å–ä¸€ä¸ªå­—èŠ‚æ•°æ® */
+/* I2C¶ÁÈ¡Ò»¸ö×Ö½ÚÊı¾İ */
 uint8_t I2C_ReceiveByte(void)
 {
     uint8_t i, byte = 0;
@@ -137,14 +137,14 @@ uint8_t I2C_ReceiveByte(void)
     return byte;
 }
 
-/* å‘BQ769x0æ‰¹é‡å†™å…¥æ•°æ®ï¼šè®¾å¤‡åœ°å€ã€å¯„å­˜å™¨åœ°å€ã€æ•°æ®ç¼“å†²åŒºã€æ•°æ®é•¿åº¦ */
+/* ÏòBQ769x0ÅúÁ¿Ğ´ÈëÊı¾İ£ºÉè±¸µØÖ·¡¢¼Ä´æÆ÷µØÖ·¡¢Êı¾İ»º³åÇø¡¢Êı¾İ³¤¶È */
 uint8_t I2C_WriteBytes(uint8_t devAddr, uint8_t regAddr, uint8_t *data, uint16_t len)
 {
     uint16_t i;
     
     I2C_Start();
     
-    /* å‘é€è®¾å¤‡åœ°å€ + å†™æ–¹å‘ä½ */
+    /* ·¢ËÍÉè±¸µØÖ· + Ğ´·½ÏòÎ» */
     I2C_SendByte(devAddr);
     if(I2C_WaitAck())
     {
@@ -152,7 +152,7 @@ uint8_t I2C_WriteBytes(uint8_t devAddr, uint8_t regAddr, uint8_t *data, uint16_t
         return 1;
     }
     
-    /* å‘é€ç›®æ ‡å¯„å­˜å™¨åœ°å€ */
+    /* ·¢ËÍÄ¿±ê¼Ä´æÆ÷µØÖ· */
     I2C_SendByte(regAddr);
     if(I2C_WaitAck())
     {
@@ -160,7 +160,7 @@ uint8_t I2C_WriteBytes(uint8_t devAddr, uint8_t regAddr, uint8_t *data, uint16_t
         return 1;
     }
     
-    /* å¾ªç¯å†™å…¥æ‰€æœ‰æ•°æ® */
+    /* Ñ­»·Ğ´ÈëËùÓĞÊı¾İ */
     for(i = 0; i < len; i++)
     {
         I2C_SendByte(data[i]);
@@ -175,14 +175,14 @@ uint8_t I2C_WriteBytes(uint8_t devAddr, uint8_t regAddr, uint8_t *data, uint16_t
     return 0;
 }
 
-/* ä»BQ769x0æ‰¹é‡è¯»å–å¯„å­˜å™¨æ•°æ® */
+/* ´ÓBQ769x0ÅúÁ¿¶ÁÈ¡¼Ä´æÆ÷Êı¾İ */
 uint8_t I2C_ReadBytes(uint8_t devAddr, uint8_t regAddr, uint8_t *data, uint16_t len)
 {
     uint16_t i;
     
-    /* å…ˆå†™å¯„å­˜å™¨åœ°å€ï¼ˆå¯»å€é˜¶æ®µï¼‰ */
+    /* ÏÈĞ´¼Ä´æÆ÷µØÖ·£¨Ñ°Ö·½×¶Î£© */
     I2C_Start();
-    I2C_SendByte(devAddr & 0xFE);  // å†™æ¨¡å¼
+    I2C_SendByte(devAddr & 0xFE);  // Ğ´Ä£Ê½
     if(I2C_WaitAck())
     {
         I2C_Stop();
@@ -196,9 +196,9 @@ uint8_t I2C_ReadBytes(uint8_t devAddr, uint8_t regAddr, uint8_t *data, uint16_t 
         return 1;
     }
     
-    /* é‡å¯èµ·å§‹ä¿¡å·ï¼Œåˆ‡æ¢ä¸ºè¯»æ¨¡å¼ */
+    /* ÖØÆôÆğÊ¼ĞÅºÅ£¬ÇĞ»»Îª¶ÁÄ£Ê½ */
     I2C_Start();
-    I2C_SendByte(devAddr | 0x01);  // è¯»æ¨¡å¼
+    I2C_SendByte(devAddr | 0x01);  // ¶ÁÄ£Ê½
     if(I2C_WaitAck())
     {
         I2C_Stop();
@@ -209,22 +209,22 @@ uint8_t I2C_ReadBytes(uint8_t devAddr, uint8_t regAddr, uint8_t *data, uint16_t 
     {
         data[i] = I2C_ReceiveByte();
         if(i == len - 1)
-            I2C_SendNoAck();  // æœ€åä¸€ä¸ªå­—èŠ‚å‘é€éåº”ç­”ï¼Œé€šçŸ¥ä»æœºç»“æŸä¼ è¾“
+            I2C_SendNoAck();  // ×îºóÒ»¸ö×Ö½Ú·¢ËÍ·ÇÓ¦´ğ£¬Í¨Öª´Ó»ú½áÊø´«Êä
         else
-            I2C_SendAck();    // éæœ«å°¾å­—èŠ‚å‘é€åº”ç­”ï¼Œç»§ç»­è¯»å–
+            I2C_SendAck();    // ·ÇÄ©Î²×Ö½Ú·¢ËÍÓ¦´ğ£¬¼ÌĞø¶ÁÈ¡
     }
     
     I2C_Stop();
     return 0;
 }
 
-/* å†™å…¥å•ä¸ªå­—èŠ‚å°è£…å‡½æ•° */
+/* Ğ´Èëµ¥¸ö×Ö½Ú·â×°º¯Êı */
 uint8_t I2C_WriteOneByte(uint8_t devAddr, uint8_t regAddr, uint8_t data)
 {
     return I2C_WriteBytes(devAddr, regAddr, &data, 1);
 }
 
-/* è¯»å–å•ä¸ªå­—èŠ‚å°è£…å‡½æ•° */
+/* ¶ÁÈ¡µ¥¸ö×Ö½Ú·â×°º¯Êı */
 uint8_t I2C_ReadOneByte(uint8_t devAddr, uint8_t regAddr, uint8_t *data)
 {
     return I2C_ReadBytes(devAddr, regAddr, data, 1);

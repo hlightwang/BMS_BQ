@@ -11,20 +11,20 @@ BMS_GlobalParamTypedef BMS_GlobalParam =
     .Balance = BMS_STATE_DISABLE,
 };
 
-// 采样周期定义 单位ms
-#define UADATA_CELL_VOLTAGE_SAMPLE_PERIOD    250   // 单体电芯电压采样周期
-#define UADATA_BATTERY_VOLTAGE_SAMPLE_PERIOD 250   // 总电池电压采样周期
+// 采样周期宏定义 单位ms
+#define UADATA_CELL_VOLTAGE_SAMPLE_PERIOD    250   // 单体电压采样周期
+#define UADATA_BATTERY_VOLTAGE_SAMPLE_PERIOD 250   // 电池总电压采样周期
 #define UADATA_OUTPUT_CURRENT_SAMPLE_PERIOD  250   // 输出回路电流采样周期
 #define UADATA_TEMPERATURE_SAMPLE_PERIOD     2000  // 温度采样周期
 
-// 各采样计时计数器
+// 采样计时计数器
 static uint32_t count_cell_voltage = 0;
 static uint32_t count_battery_voltage = 0;
 static uint32_t count_output_current = 0;
 static uint32_t count_temperature = 0;
 
-//接收数据完成标志位 1=收到数据完成，0=未接收完成
-//数据接收标志位   0:没有收到数据，空闲状态   1收到数据，就绪状态
+//采样完成标志位 1=采样完成，0=未采样
+//数据接收标志位   0:未接收到数据，空闲状态   1接收到数据，忙碌状态
 //volatile bool ReceiveDateFlag = 0;
 
 BMS_MonitorDataTypedef BMS_MonitorData = {0};
@@ -32,7 +32,7 @@ BMS_MonitorDataTypedef BMS_MonitorData = {0};
 static void BMS_MonitorBattery(void);
 static void BMS_MonitorSysMode(void);
 
-// 电池监测任务入口函数
+// 电池监控任务入口函数
 void BMS_BatteryMonitorTaskEntry(void *pvParaeters)
 {
     BQ769x0_Init();
@@ -44,17 +44,17 @@ void BMS_BatteryMonitorTaskEntry(void *pvParaeters)
     }
 }
 
-// 电池各类数据采样监测
+// 更新电池数据采样周期
 static void BMS_MonitorBattery(void)
 {
-    // 单体电芯电压采样计时
-    count_cell_voltage += 1000;  // 任务调度周期1000ms
+    // 单体电压采样计时
+    count_cell_voltage += 1000;  // 任务周期为1000ms
     if(count_cell_voltage >= UADATA_CELL_VOLTAGE_SAMPLE_PERIOD)
     {
         count_cell_voltage = 0;
         BMS_HAL_MonitorGetAllCellVoltage();
     }
-    // 总电池电压采样计时
+    // 电池总电压采样计时
     count_battery_voltage += 1000;
     if(count_battery_voltage >= UADATA_BATTERY_VOLTAGE_SAMPLE_PERIOD)
     {
@@ -76,12 +76,12 @@ static void BMS_MonitorBattery(void)
         BMS_HAL_MonitorGetTemperature();
     }
 
-    // 调试打印（按需打开注释）
-     BMS_INFO("电芯原始电压: %.3fV %.3fV %.3fV %.3fV %.3fV",
+    // 测试打印，正式注释掉
+     BMS_INFO("单体原始电压: %.3fV %.3fV %.3fV %.3fV %.3fV",
          BQ769_SampleData.CellVoltage[0], BQ769_SampleData.CellVoltage[1],
          BQ769_SampleData.CellVoltage[2], BQ769_SampleData.CellVoltage[3],
          BQ769_SampleData.CellVoltage[4]);
-     BMS_INFO("电芯滤波电压: %.3fV %.3fV %.3fV %.3fV %.3fV",
+     BMS_INFO("单体滤波电压: %.3fV %.3fV %.3fV %.3fV %.3fV",
          BMS_MonitorData.ProcessCellVoltage[0].CellVoltage, BMS_MonitorData.ProcessCellVoltage[1].CellVoltage,
          BMS_MonitorData.ProcessCellVoltage[2].CellVoltage, BMS_MonitorData.ProcessCellVoltage[3].CellVoltage,
          BMS_MonitorData.ProcessCellVoltage[4].CellVoltage);
@@ -91,10 +91,10 @@ static void BMS_MonitorBattery(void)
 }
 
 /**
- * @brief 根据电流判定系统工作模式
- * @note  充电模式判定：电流 > 0.6A
- * @note  放电模式判定：电流 < -0.1A
- * @note  待机模式判定：电流处于 -0.01A ~ 0.2A 区间
+ * @brief 根据电流判断系统工作模式
+ * @note  充电模式判断电流 > 0.6A
+ * @note  放电模式判断电流 < -0.1A
+ * @note  待机模式判断电流范围 -0.01A ~ 0.2A 之间
  */
 static void BMS_MonitorSysMode(void)
 {
