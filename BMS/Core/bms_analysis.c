@@ -9,27 +9,42 @@ BMS_AnalysisDataTypedef BMS_AnalysisData =
 
 static void BMS_AnalysisSimple(void);
 static void BMS_AnalysisCalCap(void);
-static void BMS_AnalysisSocCheck(void);
+static void BMS_AnalysisSocCheck(float dt_sec);
 
 static void BMS_AnalysisOcvToSoc(void);
 static void BMS_AnalysisTempCal(void);
 static void BMS_AnalysisAHToSOC(void);
 
-uint8_t Count = 0;
+uint32_t Count = 0;
 bool Flag = 0;
 
 float  CapRate= 0.0;
 float  SocRate = 0.0;
 
 //数据分析任务入口
-void BMS_AnalysisTaskEntry(void *pvParaeters)
+void BMS_AnalysisTaskEntry(void *pvParameters)
 {
+    TickType_t lastWakeTime;
+    TickType_t lastIntegralTick;
+    TickType_t currentTick;
+    float      dt_sec;
+
+    (void) pvParameters;
+
+    lastWakeTime = xTaskGetTickCount();
+    lastIntegralTick = lastWakeTime;
+
     while (1)
     {
+        currentTick = xTaskGetTickCount();
+        dt_sec = (float)(currentTick - lastIntegralTick) / (float)configTICK_RATE_HZ;
+        lastIntegralTick = currentTick;
+
         BMS_AnalysisSimple();
         BMS_AnalysisCalCap();
-        BMS_AnalysisSocCheck();
-        vTaskDelay(1000);
+        BMS_AnalysisSocCheck(dt_sec);
+        
+        vTaskDelayUntil(&lastWakeTime,pdMS_TO_TICKS(100u));
     }
 }
 
@@ -78,10 +93,20 @@ static void BMS_AnalysisCalCap(void)
  * @brief SOC计算与校验
  * @note 根据开路电压和动态安时计算
  */
-static void BMS_AnalysisSocCheck(void)
+static void BMS_AnalysisSocCheck(float dt_sec)
 {
+    /*
+     * 当前电流单位：A
+     * 乘1000转换成mA
+     * deltaTimeSecond/3600转换成小时
+     * 最终CapRate单位：mAh
+     */
+    //容量变化mAH
+    CapRate = (BQ769_SampleData.OutputCurrent * 1000.0f) * dt_sec/3600.0f;
+    //SOC变化率 %/s
+    SocRate = BQ769_SampleData.OutputCurrent * 1000.0f / 3600.0f / BMS_AnalysisData.CapacityRated_MA * 100.0f;
     Count++;
-    if(Count > 20)
+    if(Count > 200)
     {
         BMS_AnalysisAHToSOC();
         BMS_INFO("安时积分SOC:%.4f",BMS_AnalysisData.SOC0);
@@ -91,10 +116,7 @@ static void BMS_AnalysisSocCheck(void)
         BMS_AnalysisOcvToSoc();
         BMS_INFO("开路电压SOC:%.4f",BMS_AnalysisData.SOCMin);
     }
-    //容量变化 mAH
-    CapRate = (BQ769_SampleData.OutputCurrent * 1000.0) / 3600.0;
-    //SOC变化率 %/s
-    SocRate = CapRate / BMS_AnalysisData.CapacityRated_MA * 100.0;
+
     //BMS_INFO("剩余容量%.4fAH",BMS_AnalysisData.CapacityRemain);
     //BMS_INFO("额定容量%.4fAH",BMS_AnalysisData.CapacityRated);
     //BMS_INFO("当前容量变化速率:%.7fmAH",CapRate);
@@ -162,17 +184,24 @@ static void BMS_AnalysisTempCal(void)
  * @note 调用周期1s
  * @note 休眠模式使用开路OCV，充电/放电/待机状态使用安时积分
  */
-//安时积分 调用周期1s
+//安时积分 调用周期0.1s
 //sleep模式-> OCV计算       充电/放电/待机 -> 安时积分
 static void BMS_AnalysisAHToSOC(void)
 {
-    if(Flag == 0)
+    if(Flag == false)
     {
         //第一次初始化剩余容量
         BMS_AnalysisData.CapacityRemain = BMS_AnalysisData.CapacityRated_MA * BMS_AnalysisData.SOCMin;
-        Flag = 1;
+        BMS_AnalysisData.SOC0 = BMS_AnalysisData.SOCMin;
+        Flag = true;
     }
-
+    /*
+     * 计算本周期容量变化：
+     *
+     * 电流A × 1000 = mA
+     * dt_sec ÷ 3600 = 小时
+     * 最终单位为mAh
+     */
     //放电时Current<0，充电时Current>0
     BMS_AnalysisData.CapacityRemain += CapRate;
     BMS_AnalysisData.SOC0 = BMS_AnalysisData.CapacityRemain / BMS_AnalysisData.CapacityRated_MA;
