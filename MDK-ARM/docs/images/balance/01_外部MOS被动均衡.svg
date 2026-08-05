@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="620" viewBox="0 0 1200 620">
+  <defs>
+    <marker id="arrow-blue" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <path d="M0,0 L10,3 L0,6 Z" fill="#2474d2"/>
+    </marker>
+    <style>
+      .title{font:700 34px "Microsoft YaHei","DengXian",sans-serif;fill:#17324d}
+      .h{font:700 24px "Microsoft YaHei","DengXian",sans-serif;fill:#17324d}
+      .t{font:20px "Microsoft YaHei","DengXian",sans-serif;fill:#263746}
+      .s{font:17px "Microsoft YaHei","DengXian",sans-serif;fill:#526476}
+      .code{font:20px Consolas,"Microsoft YaHei",monospace;fill:#17324d}
+    </style>
+  </defs>
+  <rect width="1200" height="620" fill="#ffffff"/>
+  <rect x="0" y="0" width="1200" height="16" fill="#17324d"/>
+  <text x="60" y="70" class="title">外部MOS被动均衡：39Ω + AO3402</text>
+  <text x="60" y="108" class="s">依据聊天中的BQ76920外部N-MOS均衡回路简化重绘</text>
+
+  <rect x="80" y="170" width="190" height="290" rx="18" fill="#eef5ff" stroke="#2f80ed" stroke-width="3"/>
+  <text x="175" y="220" text-anchor="middle" class="h">单节电芯</text>
+  <line x1="130" y1="290" x2="220" y2="290" stroke="#d64550" stroke-width="8"/>
+  <line x1="150" y1="325" x2="200" y2="325" stroke="#17324d" stroke-width="5"/>
+  <text x="175" y="380" text-anchor="middle" class="t">约3.0～4.2V</text>
+  <circle cx="270" cy="220" r="7" fill="#d64550"/>
+  <circle cx="270" cy="410" r="7" fill="#17324d"/>
+
+  <rect x="390" y="185" width="180" height="80" rx="12" fill="#fff6e8" stroke="#f2994a" stroke-width="3"/>
+  <text x="480" y="220" text-anchor="middle" class="h">Rbal</text>
+  <text x="480" y="250" text-anchor="middle" class="code">39Ω</text>
+
+  <rect x="390" y="345" width="180" height="100" rx="12" fill="#f6f0fc" stroke="#8e5cc2" stroke-width="3"/>
+  <text x="480" y="382" text-anchor="middle" class="h">Q3</text>
+  <text x="480" y="418" text-anchor="middle" class="code">AO3402</text>
+
+  <path d="M270 220 H390" stroke="#2474d2" stroke-width="6" fill="none" marker-end="url(#arrow-blue)"/>
+  <path d="M570 225 H650 V395 H570" stroke="#2474d2" stroke-width="6" fill="none" marker-end="url(#arrow-blue)"/>
+  <path d="M390 395 H330 V410 H270" stroke="#2474d2" stroke-width="6" fill="none" marker-end="url(#arrow-blue)"/>
+  <text x="332" y="155" class="t" fill="#2474d2">主要均衡电流路径</text>
+
+  <rect x="735" y="165" width="385" height="135" rx="16" fill="#eef9f3" stroke="#219653" stroke-width="3"/>
+  <text x="765" y="208" class="h">BQ76920控制端</text>
+  <text x="765" y="246" class="t">CELLBAL位控制内部开关，</text>
+  <text x="765" y="276" class="t">再驱动外部MOS的栅极。</text>
+  <path d="M735 245 H650 V350 H570" stroke="#219653" stroke-width="4" fill="none" marker-end="url(#arrow-blue)"/>
+
+  <rect x="735" y="335" width="385" height="145" rx="16" fill="#eef5ff" stroke="#2f80ed" stroke-width="3"/>
+  <text x="765" y="378" class="h">均衡电流不是恒流</text>
+  <text x="765" y="418" class="code">Ibal ≈ Vcell / 39Ω</text>
+  <text x="765" y="452" class="t">4.2V时约108mA，3.6V时约92mA</text>
+
+  <rect x="80" y="520" width="1040" height="65" rx="12" fill="#fff0f1" stroke="#d64550" stroke-width="2"/>
+  <text x="110" y="560" class="t">4.2V时Rbal功耗约 P = V²/R = 0.45W，需按温升和降额选择功率电阻。</text>
+</svg>

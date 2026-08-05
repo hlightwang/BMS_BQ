@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="650" viewBox="0 0 1200 650">
+  <defs>
+    <style>
+      .title{font:700 34px "Microsoft YaHei","DengXian",sans-serif;fill:#17324d}
+      .h{font:700 23px "Microsoft YaHei","DengXian",sans-serif;fill:#17324d}
+      .t{font:20px "Microsoft YaHei","DengXian",sans-serif;fill:#263746}
+      .s{font:17px "Microsoft YaHei","DengXian",sans-serif;fill:#526476}
+      .code{font:19px Consolas,"Microsoft YaHei",monospace;fill:#17324d}
+    </style>
+  </defs>
+  <rect width="1200" height="650" fill="#fff"/>
+  <rect width="1200" height="16" fill="#17324d"/>
+  <text x="60" y="70" class="title">BQ769x0均衡不是连续直流：硬件会周期性暂停均衡进行采样</text>
+
+  <text x="65" y="135" class="h">STM32软件层（当前工程）</text>
+  <rect x="65" y="160" width="1070" height="78" rx="12" fill="#eef5ff" stroke="#2f80ed" stroke-width="2"/>
+  <rect x="80" y="175" width="180" height="48" rx="8" fill="#2f80ed"/>
+  <text x="170" y="207" text-anchor="middle" class="t" fill="#fff">分析电压并置CELLBAL</text>
+  <rect x="260" y="175" width="760" height="48" fill="#bcd6fb"/>
+  <text x="640" y="207" text-anchor="middle" class="h">软件均衡窗口：约30秒</text>
+  <rect x="1020" y="175" width="100" height="48" rx="8" fill="#d64550"/>
+  <text x="1070" y="207" text-anchor="middle" class="t" fill="#fff">关闭</text>
+
+  <text x="65" y="330" class="h">BQ76920硬件调度层（放大其中一个250ms周期）</text>
+  <line x1="85" y1="470" x2="1115" y2="470" stroke="#17324d" stroke-width="2"/>
+  <line x1="85" y1="365" x2="85" y2="470" stroke="#17324d" stroke-width="2"/>
+  <text x="55" y="380" class="code">ON</text>
+  <text x="45" y="470" class="code">OFF</text>
+
+  <path d="M85 470 V370 H806 V470 H1115" fill="none" stroke="#219653" stroke-width="8"/>
+  <rect x="85" y="495" width="721" height="45" fill="#eef9f3" stroke="#219653" stroke-width="2"/>
+  <rect x="806" y="495" width="309" height="45" fill="#fff6e8" stroke="#f2994a" stroke-width="2"/>
+  <text x="445" y="525" text-anchor="middle" class="h">均衡MOS导通：约175ms（14个时间片）</text>
+  <text x="960" y="525" text-anchor="middle" class="h">关闭约75ms</text>
+  <text x="960" y="565" text-anchor="middle" class="t">滤波稳定 + ADC测量</text>
+  <path d="M85 590 H1115" stroke="#8e5cc2" stroke-width="3"/>
+  <line x1="85" y1="580" x2="85" y2="600" stroke="#8e5cc2" stroke-width="3"/>
+  <line x1="1115" y1="580" x2="1115" y2="600" stroke="#8e5cc2" stroke-width="3"/>
+  <text x="600" y="622" text-anchor="middle" class="h">一个完整周期约250ms，随后自动重复</text>
+
+  <rect x="65" y="260" width="1070" height="40" rx="8" fill="#fff0f1" stroke="#d64550" stroke-width="2"/>
+  <text x="600" y="287" text-anchor="middle" class="t">BQ不是每250ms重新判断是否需要均衡；CELLBAL位保持为1时，芯片只是在内部自动关断/恢复。</text>
+</svg>

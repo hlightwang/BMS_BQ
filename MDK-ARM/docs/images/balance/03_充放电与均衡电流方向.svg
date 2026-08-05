@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="640" viewBox="0 0 1200 640">
+  <defs>
+    <marker id="a1" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L10,3 L0,6 Z" fill="#2f80ed"/></marker>
+    <marker id="a2" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L10,3 L0,6 Z" fill="#d64550"/></marker>
+    <style>
+      .title{font:700 34px "Microsoft YaHei","DengXian",sans-serif;fill:#17324d}
+      .h{font:700 25px "Microsoft YaHei","DengXian",sans-serif;fill:#17324d}
+      .t{font:20px "Microsoft YaHei","DengXian",sans-serif;fill:#263746}
+      .code{font:20px Consolas,"Microsoft YaHei",monospace;fill:#17324d}
+    </style>
+  </defs>
+  <rect width="1200" height="640" fill="#fff"/>
+  <rect width="1200" height="16" fill="#17324d"/>
+  <text x="60" y="70" class="title">为什么允许“充电 + 均衡”，但禁止“放电 + 均衡”</text>
+
+  <rect x="55" y="125" width="525" height="440" rx="20" fill="#eef5ff" stroke="#2f80ed" stroke-width="3"/>
+  <text x="318" y="175" text-anchor="middle" class="h">充电期间：均衡帮助低电压电芯追赶</text>
+  <rect x="95" y="230" width="140" height="95" rx="12" fill="#fff" stroke="#2f80ed" stroke-width="2"/>
+  <text x="165" y="285" text-anchor="middle" class="h">充电器</text>
+  <rect x="370" y="220" width="160" height="120" rx="12" fill="#fff" stroke="#17324d" stroke-width="2"/>
+  <text x="450" y="270" text-anchor="middle" class="h">高电压电芯</text>
+  <text x="450" y="307" text-anchor="middle" class="t">净充电变慢</text>
+  <path d="M235 275 H365" stroke="#2f80ed" stroke-width="7" marker-end="url(#a1)"/>
+  <text x="295" y="255" text-anchor="middle" class="code">Ichg</text>
+  <rect x="340" y="405" width="220" height="85" rx="12" fill="#fff6e8" stroke="#f2994a" stroke-width="2"/>
+  <text x="450" y="440" text-anchor="middle" class="h">均衡电阻</text>
+  <text x="450" y="472" text-anchor="middle" class="code">Ibal</text>
+  <path d="M450 340 V400" stroke="#f2994a" stroke-width="7" marker-end="url(#a1)"/>
+  <text x="95" y="530" class="code">Icell = Ichg - Ibal</text>
+
+  <rect x="620" y="125" width="525" height="440" rx="20" fill="#fff0f1" stroke="#d64550" stroke-width="3"/>
+  <text x="882" y="175" text-anchor="middle" class="h">放电期间：被均衡电芯承受额外放电</text>
+  <rect x="680" y="220" width="160" height="120" rx="12" fill="#fff" stroke="#17324d" stroke-width="2"/>
+  <text x="760" y="270" text-anchor="middle" class="h">被均衡电芯</text>
+  <text x="760" y="307" text-anchor="middle" class="t">消耗更快</text>
+  <rect x="960" y="230" width="140" height="95" rx="12" fill="#fff" stroke="#d64550" stroke-width="2"/>
+  <text x="1030" y="285" text-anchor="middle" class="h">外部负载</text>
+  <path d="M840 275 H955" stroke="#d64550" stroke-width="7" marker-end="url(#a2)"/>
+  <text x="900" y="255" text-anchor="middle" class="code">Idsg</text>
+  <rect x="650" y="405" width="220" height="85" rx="12" fill="#fff6e8" stroke="#f2994a" stroke-width="2"/>
+  <text x="760" y="440" text-anchor="middle" class="h">均衡电阻</text>
+  <text x="760" y="472" text-anchor="middle" class="code">Ibal</text>
+  <path d="M760 340 V400" stroke="#f2994a" stroke-width="7" marker-end="url(#a2)"/>
+  <text x="680" y="530" class="code">Icell = Idsg + Ibal</text>
+
+  <rect x="210" y="585" width="780" height="42" rx="10" fill="#eef9f3" stroke="#219653" stroke-width="2"/>
+  <text x="600" y="614" text-anchor="middle" class="t">当前项目策略：待机/充电可均衡；开启放电MOS前必须先确认均衡已经关闭。</text>
+</svg>

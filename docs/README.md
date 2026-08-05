@@ -2,18 +2,47 @@
 
 本目录用于保存开发路线、重要设计决策、测试方法和验证结果。代码回答“如何实现”，文档回答“为什么这样实现、如何确认实现正确”。
 
-## 目录
+> [返回项目首页](../README.md)
+
+## 快速索引
+
+### 故障管理
+
+- [Fault故障管理模块代码说明](../MDK-ARM/docs/2026-07-27_BMS-V3.1故障管理模块代码说明.md)：故障位图、等级、MOS三态、保护动作、恢复流程和CAN上位机待办。
+- [故障管理驱动基础阶段总结](<../MDK-ARM/docs/BMS V3.1 故障管理驱动基础阶段总结.md>)：底层驱动、安全边界和阶段验收条件。
+- [故障保护职责设计](decisions/ADR-0001-fault-responsibility.md)：Fault、Energy、Monitor和底层驱动之间的职责边界。
+
+### 通信与控制
+
+- [通讯与充放电控制链路阶段总结](../MDK-ARM/docs/2026-07-27_BMS-V3.1通讯与充放电控制链路阶段总结.md)：I2C、CRC、MOS控制及读回验证链路。
+
+### SOC与数据分析
+
+- [Analysis任务与SOC安时积分优化笔记](../MDK-ARM/docs/2026-07-28_BMS-V3.1-Analysis任务与SOC安时积分优化笔记.md)：100ms任务时间基准和安时积分。
+- [SOC估算策略](decisions/ADR-0002-soc-strategy.md)：SOC算法选择及设计决策。
+
+### 被动均衡
+
+- [被动均衡原理与测量现象说明](../MDK-ARM/docs/2026-07-31_BMS被动均衡原理与测量现象说明.md)：外部MOS、内部MOS、均衡电流及测量波形。
+
+### 计划与测试
+
+- [BMS V3.1升级计划](roadmap/bms-v3.1-upgrade-plan.md)：开发阶段、优先级和待办事项。
+- [BMS V3.1测试计划](test/bms-v3.1-test-plan.md)：功能验证和故障注入测试。
+- [版本变更记录](../CHANGELOG.md)：已经进入版本历史的修改。
+
+## 目录结构
 
 ```text
-docs/
-├─ README.md
-├─ roadmap/
-│  └─ bms-v3.1-upgrade-plan.md
-├─ decisions/
-│  ├─ ADR-0001-fault-responsibility.md
-│  └─ ADR-0002-soc-strategy.md
-└─ test/
-   └─ bms-v3.1-test-plan.md
+仓库根目录
+├─ README.md                     项目首页和常用入口
+├─ CHANGELOG.md                  版本变更记录
+├─ docs/
+│  ├─ README.md                  本文档索引
+│  ├─ roadmap/                   开发路线
+│  ├─ decisions/                 架构决策记录
+│  └─ test/                      测试计划
+└─ MDK-ARM/docs/                 开发过程说明和专题笔记
 ```
 
 ## 使用约定

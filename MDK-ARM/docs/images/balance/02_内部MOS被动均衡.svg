@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="620" viewBox="0 0 1200 620">
+  <defs>
+    <marker id="arrow-green" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <path d="M0,0 L10,3 L0,6 Z" fill="#219653"/>
+    </marker>
+    <style>
+      .title{font:700 34px "Microsoft YaHei","DengXian",sans-serif;fill:#17324d}
+      .h{font:700 24px "Microsoft YaHei","DengXian",sans-serif;fill:#17324d}
+      .t{font:20px "Microsoft YaHei","DengXian",sans-serif;fill:#263746}
+      .s{font:17px "Microsoft YaHei","DengXian",sans-serif;fill:#526476}
+      .code{font:20px Consolas,"Microsoft YaHei",monospace;fill:#17324d}
+    </style>
+  </defs>
+  <rect width="1200" height="620" fill="#ffffff"/>
+  <rect x="0" y="0" width="1200" height="16" fill="#17324d"/>
+  <text x="60" y="70" class="title">内部MOS被动均衡：BQ76940输入电阻 + 芯片内部开关</text>
+  <text x="60" y="108" class="s">对应聊天中的BQ76940原理图：未使用独立外部均衡MOS</text>
+
+  <rect x="70" y="170" width="180" height="280" rx="18" fill="#eef5ff" stroke="#2f80ed" stroke-width="3"/>
+  <text x="160" y="220" text-anchor="middle" class="h">单节电芯</text>
+  <line x1="115" y1="292" x2="205" y2="292" stroke="#d64550" stroke-width="8"/>
+  <line x1="135" y1="327" x2="185" y2="327" stroke="#17324d" stroke-width="5"/>
+  <text x="160" y="382" text-anchor="middle" class="t">约4V</text>
+
+  <rect x="330" y="175" width="175" height="80" rx="12" fill="#fff6e8" stroke="#f2994a" stroke-width="3"/>
+  <text x="418" y="210" text-anchor="middle" class="h">上侧输入电阻</text>
+  <text x="418" y="242" text-anchor="middle" class="code">1kΩ</text>
+  <rect x="330" y="365" width="175" height="80" rx="12" fill="#fff6e8" stroke="#f2994a" stroke-width="3"/>
+  <text x="418" y="400" text-anchor="middle" class="h">下侧输入电阻</text>
+  <text x="418" y="432" text-anchor="middle" class="code">1kΩ</text>
+
+  <rect x="620" y="145" width="310" height="345" rx="20" fill="#eef9f3" stroke="#219653" stroke-width="4"/>
+  <text x="775" y="195" text-anchor="middle" class="h">BQ76940内部</text>
+  <text x="670" y="245" class="t">VCn</text>
+  <text x="670" y="430" class="t">VC(n-1)</text>
+  <rect x="705" y="285" width="140" height="90" rx="14" fill="#ffffff" stroke="#219653" stroke-width="3"/>
+  <text x="775" y="322" text-anchor="middle" class="h">内部均衡MOS</text>
+  <text x="775" y="355" text-anchor="middle" class="s">CELLBAL控制</text>
+
+  <path d="M250 215 H330" stroke="#219653" stroke-width="6" fill="none" marker-end="url(#arrow-green)"/>
+  <path d="M505 215 H670 V285 H705" stroke="#219653" stroke-width="6" fill="none" marker-end="url(#arrow-green)"/>
+  <path d="M845 330 H890 V405 H505" stroke="#219653" stroke-width="6" fill="none" marker-end="url(#arrow-green)"/>
+  <path d="M330 405 H285 V410 H250" stroke="#219653" stroke-width="6" fill="none" marker-end="url(#arrow-green)"/>
+
+  <rect x="970" y="175" width="190" height="265" rx="16" fill="#f6f0fc" stroke="#8e5cc2" stroke-width="3"/>
+  <text x="1065" y="218" text-anchor="middle" class="h">特点</text>
+  <text x="995" y="266" class="t">没有AO3402</text>
+  <text x="995" y="305" class="t">没有39Ω支路</text>
+  <text x="995" y="344" class="t">器件少、发热小</text>
+  <text x="995" y="383" class="t">但均衡速度慢</text>
+
+  <rect x="70" y="520" width="1090" height="65" rx="12" fill="#eef5ff" stroke="#2f80ed" stroke-width="2"/>
+  <text x="100" y="560" class="t">粗略估算：Ibal ≈ 4V ÷ (1kΩ + 1kΩ) ≈ 2mA；实际还受内部MOS电阻与器件误差影响。</text>
+</svg>
