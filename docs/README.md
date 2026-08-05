@@ -8,6 +8,7 @@
 
 ### 故障管理
 
+- [Fault模块学习与调试前修正总结](../MDK-ARM/docs/2026-08-05_BMS-V3.1-Fault模块学习与调试前修正总结.md)：本轮对话知识点、修改原因、当前代码状态、构建结果和实板调试顺序。
 - [Fault故障管理模块代码说明](../MDK-ARM/docs/2026-07-27_BMS-V3.1故障管理模块代码说明.md)：故障位图、等级、MOS三态、保护动作、恢复流程和CAN上位机待办。
 - [故障管理驱动基础阶段总结](<../MDK-ARM/docs/BMS V3.1 故障管理驱动基础阶段总结.md>)：底层驱动、安全边界和阶段验收条件。
 - [故障保护职责设计](decisions/ADR-0001-fault-responsibility.md)：Fault、Energy、Monitor和底层驱动之间的职责边界。

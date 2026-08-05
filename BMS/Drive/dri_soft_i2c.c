@@ -1,5 +1,40 @@
 #include "dri_soft_i2c.h"
 
+#include "FreeRTOS.h"
+#include "semphr.h"
+#include "task.h"
+
+#define SOFT_I2C_MUTEX_TIMEOUT_MS  20u
+
+static SemaphoreHandle_t SoftI2cMutex;
+
+static uint8_t I2C_Lock(void)
+{
+    if(SoftI2cMutex == NULL)
+    {
+        return 1u;
+    }
+
+    if(xTaskGetSchedulerState() != taskSCHEDULER_RUNNING)
+    {
+        return 0u;
+    }
+
+    return (xSemaphoreTake(
+        SoftI2cMutex,
+        pdMS_TO_TICKS(SOFT_I2C_MUTEX_TIMEOUT_MS)) == pdTRUE) ?
+        0u : 1u;
+}
+
+static void I2C_Unlock(void)
+{
+    if((SoftI2cMutex != NULL) &&
+       (xTaskGetSchedulerState() == taskSCHEDULER_RUNNING))
+    {
+        xSemaphoreGive(SoftI2cMutex);
+    }
+}
+
 /* 延时函数，用于控制软件I2C时序 */
 static void I2C_Delay(void)
 {
@@ -11,6 +46,11 @@ static void I2C_Delay(void)
 void I2C_Init(void)
 {
     GPIO_InitTypeDef GPIO_InitStruct = {0};
+
+    if(SoftI2cMutex == NULL)
+    {
+        SoftI2cMutex = xSemaphoreCreateMutex();
+    }
     
     /* 使能GPIO端口时钟 */
     SOFT_I2C_GPIO_CLK_ENABLE();
@@ -141,7 +181,18 @@ uint8_t I2C_ReceiveByte(void)
 uint8_t I2C_WriteBytes(uint8_t devAddr, uint8_t regAddr, uint8_t *data, uint16_t len)
 {
     uint16_t i;
-    
+    uint8_t result = 1u;
+
+    if((data == NULL) || (len == 0u))
+    {
+        return 1u;
+    }
+
+    if(I2C_Lock() != 0u)
+    {
+        return 1u;
+    }
+
     I2C_Start();
     
     /* 发送设备地址 + 写方向位 */
@@ -149,7 +200,7 @@ uint8_t I2C_WriteBytes(uint8_t devAddr, uint8_t regAddr, uint8_t *data, uint16_t
     if(I2C_WaitAck())
     {
         I2C_Stop();
-        return 1;
+        goto write_exit;
     }
     
     /* 发送目标寄存器地址 */
@@ -157,7 +208,7 @@ uint8_t I2C_WriteBytes(uint8_t devAddr, uint8_t regAddr, uint8_t *data, uint16_t
     if(I2C_WaitAck())
     {
         I2C_Stop();
-        return 1;
+        goto write_exit;
     }
     
     /* 循环写入所有数据 */
@@ -167,33 +218,48 @@ uint8_t I2C_WriteBytes(uint8_t devAddr, uint8_t regAddr, uint8_t *data, uint16_t
         if(I2C_WaitAck())
         {
             I2C_Stop();
-            return 1;
+            goto write_exit;
         }
     }
     
     I2C_Stop();
-    return 0;
+    result = 0u;
+
+write_exit:
+    I2C_Unlock();
+    return result;
 }
 
 /* 从BQ769x0批量读取寄存器数据 */
 uint8_t I2C_ReadBytes(uint8_t devAddr, uint8_t regAddr, uint8_t *data, uint16_t len)
 {
     uint16_t i;
-    
+    uint8_t result = 1u;
+
+    if((data == NULL) || (len == 0u))
+    {
+        return 1u;
+    }
+
+    if(I2C_Lock() != 0u)
+    {
+        return 1u;
+    }
+
     /* 先写寄存器地址（寻址阶段） */
     I2C_Start();
     I2C_SendByte(devAddr & 0xFE);  // 写模式
     if(I2C_WaitAck())
     {
         I2C_Stop();
-        return 1;
+        goto read_exit;
     }
     
     I2C_SendByte(regAddr);
     if(I2C_WaitAck())
     {
         I2C_Stop();
-        return 1;
+        goto read_exit;
     }
     
     /* 重启起始信号，切换为读模式 */
@@ -202,7 +268,7 @@ uint8_t I2C_ReadBytes(uint8_t devAddr, uint8_t regAddr, uint8_t *data, uint16_t 
     if(I2C_WaitAck())
     {
         I2C_Stop();
-        return 1;
+        goto read_exit;
     }
     
     for(i = 0; i < len; i++)
@@ -215,7 +281,11 @@ uint8_t I2C_ReadBytes(uint8_t devAddr, uint8_t regAddr, uint8_t *data, uint16_t 
     }
     
     I2C_Stop();
-    return 0;
+    result = 0u;
+
+read_exit:
+    I2C_Unlock();
+    return result;
 }
 
 /* 写入单个字节封装函数 */

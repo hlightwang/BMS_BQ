@@ -1,5 +1,6 @@
 #include "Application.h"
 #include "bms_info.h"
+#include "bms_fault.h"
 
 
 // 电池SOC
@@ -35,6 +36,11 @@ void BMS_EnergyManageTaskEntry(void *pvParameters);
 #define EnergyManage_task_TASK_PRIORITY 2
 TaskHandle_t xEnergyManageTaskHandle;
 
+// 故障管理任务
+#define BMS_FAULT_TASK_STACK_SIZE 256
+#define BMS_FAULT_TASK_PRIORITY   3
+TaskHandle_t xFaultTaskHandle;
+
 // 均衡定时器
 void BMS_BlanceTimerEntry(TimerHandle_t xTimer);
 TimerHandle_t pTimerBalance;
@@ -46,6 +52,8 @@ void BMS_InfoSendTaskEntry(void *pvParameters);
 
 void App_freeRtos_Start(void)
 {
+    BMS_FaultInit();
+
     // // 电芯电压采集任务
     // xTaskCreate(Cell_task, "Cell_task", CELL_TASK_STACK_SIZE, NULL, CELL_TASK_PRIORITY, &xCellTaskHandle);
     // // 温度采集任务
@@ -54,6 +62,7 @@ void App_freeRtos_Start(void)
     // xTaskCreate(BMS_AnalysisTaskEntry, "BMS_AnalysisTask", ANALYSIS_TASK_STACK_SIZE, NULL, ANALYSIS_TASK_PRIORITY, &xAnalysisTaskHandle);
     // 电池监控任务
     xTaskCreate(BMS_BatteryMonitorTaskEntry, "BMS_BatteryMonitorTask", BatteryMonitor_task_STACK_SIZE, NULL, BatteryMonitor_task_TASK_PRIORITY, &xBatteryMonitorTaskHandle);
+    xTaskCreate(BMS_FaultTaskEntry, "BMS_FaultTask", BMS_FAULT_TASK_STACK_SIZE, NULL, BMS_FAULT_TASK_PRIORITY, &xFaultTaskHandle);
     xTaskCreate(BMS_AnalysisTaskEntry, "BMS_AnalysisTask", ANALYSIS_TASK_STACK_SIZE, NULL, ANALYSIS_TASK_PRIORITY, &xAnalysisTaskHandle);
     // 能量管理任务
     xTaskCreate(BMS_EnergyManageTaskEntry, "BMS_EnergyManageTask", EnergyManage_task_STACK_SIZE, NULL, EnergyManage_task_TASK_PRIORITY, &xEnergyManageTaskHandle);
@@ -65,6 +74,7 @@ void App_freeRtos_Start(void)
 // 电芯电压采集任务
 void Cell_task(void *pvParameters)
 {
+    
     BQ769x0_Init();
     // 测试I2C通信设备
     printf("=== I2C通信测试 ===\r\n");

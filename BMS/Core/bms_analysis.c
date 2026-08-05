@@ -21,6 +21,21 @@ bool Flag = 0;
 float  CapRate= 0.0;
 float  SocRate = 0.0;
 
+/* 数据读取保护
+每100ms唤醒
+    ↓
+读取AfeReady
+    ↓
+AfeReady=false？
+ ┌──────┴──────┐
+是             否
+↓              ↓
+不分析         计算真实dt
+重置积分基准   执行数据分析和SOC积分
+    └──────┬──────┘
+           ↓
+  vTaskDelayUntil保持100ms周期
+*/
 //数据分析任务入口
 void BMS_AnalysisTaskEntry(void *pvParameters)
 {
@@ -29,6 +44,8 @@ void BMS_AnalysisTaskEntry(void *pvParameters)
     TickType_t currentTick;
     float      dt_sec;
 
+    BMS_FaultStatusTypedef faultStatus;
+
     (void) pvParameters;
 
     lastWakeTime = xTaskGetTickCount();
@@ -36,14 +53,31 @@ void BMS_AnalysisTaskEntry(void *pvParameters)
 
     while (1)
     {
+        /* 读取Fault状态，判断AFE是否已经初始化成功 */
+        BMS_FaultGetStatus(&faultStatus);
         currentTick = xTaskGetTickCount();
-        dt_sec = (float)(currentTick - lastIntegralTick) / (float)configTICK_RATE_HZ;
-        lastIntegralTick = currentTick;
+        if(faultStatus.AfeReady == true)
+        {
+            dt_sec = (float)(currentTick - lastIntegralTick) / (float)configTICK_RATE_HZ;
+            lastIntegralTick = currentTick;
 
-        BMS_AnalysisSimple();
-        BMS_AnalysisCalCap();
-        BMS_AnalysisSocCheck(dt_sec);
-        
+            BMS_AnalysisSimple();
+            BMS_AnalysisCalCap();
+            BMS_AnalysisSocCheck(dt_sec);            
+        }
+        else
+        {
+            /*
+             * AFE未初始化成功时不进行数据分析。
+             *
+             * 同时重置积分时间基准，防止AFE恢复后把等待的5秒
+             * 一次性作为dt_sec积分，造成SOC突然跳变。
+             */
+            lastIntegralTick = currentTick;
+        }
+        /*
+         * 无论AFE是否准备好，任务仍保持100ms固定调度周期。
+         */
         vTaskDelayUntil(&lastWakeTime,pdMS_TO_TICKS(100u));
     }
 }

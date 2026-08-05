@@ -6,6 +6,7 @@
 #include "bms_monitor.h"
 #include "trans_ntc_ocv.h"
 #include "Common_debug.h"
+#include "bms_fault.h"
 
 typedef struct
 {
@@ -17,11 +18,11 @@ typedef struct
 	float SOC3;
 	float SOC4;
 
-	float AverageVoltage;		// 电池平均电压值(V)
+	float AverageVoltage;		// 电池平均电压�?(V)
 	float MaxVoltageDifference;	// 最大电芯间压差(V)
 	float PowerReal;			// 电池实时功率(W)
-	float CellVoltMax;			// 最大电芯电压
-	float CellVoltMin;			// 最小电芯电压
+	float CellVoltMax;			// 最大电芯电�?
+	float CellVoltMin;			// 最小电芯电�?
 
 	float CapacityRated;		// 电池额定容量(mA/H)
 	float CapacityReal;			// 电池实时容量(A/H)  		计算方式用积分一段时间的充放电量

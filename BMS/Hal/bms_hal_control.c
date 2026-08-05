@@ -38,9 +38,21 @@ BQ769X0_ResultTypedef BMS_Hal_ControlCharge(BMS_StateTypedef state)
 }
 
 /**
+ * @brief Force both charge and discharge MOS off.
+ */
+BQ769X0_ResultTypedef BMS_Hal_ForceBothMosOff(void)
+{
+    return BQ769x0_ForceBothMosOff();
+}
+
+/**
  * @brief 单体电芯均衡控制
  */
-void BMS_Hal_ControlCellBalance(BQ769X0_CellIndexTypedef cellIndex,BMS_StateTypedef state)
+BQ769X0_ResultTypedef BMS_Hal_ControlCellBalance(
+    BQ769X0_CellIndexTypedef cellIndex,
+    BMS_StateTypedef state)
 {
-    BQ769x0_CellBalanceControl((BQ769X0_CellIndexTypedef)cellIndex,(BQ769X0_StateTypedef)state);
+    return BQ769x0_CellBalanceControl(
+        (BQ769X0_CellIndexTypedef)cellIndex,
+        (BQ769X0_StateTypedef)state);
 }

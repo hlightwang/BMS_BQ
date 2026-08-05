@@ -1,4 +1,5 @@
 #include "bms_monitor.h"
+#include "bms_fault.h"
 
 #define BMS_DBG_TAG "Monitor"
 
@@ -16,7 +17,7 @@ BMS_GlobalParamTypedef BMS_GlobalParam =
 #define UADATA_BATTERY_VOLTAGE_SAMPLE_PERIOD 250   // 电池总电压采样周期
 #define UADATA_OUTPUT_CURRENT_SAMPLE_PERIOD  250   // 输出回路电流采样周期
 #define UADATA_TEMPERATURE_SAMPLE_PERIOD     2000  // 温度采样周期
-
+#define BMS_MONITOR_TASK_PERIOD_MS              100u   // 电池监控任务周期
 // 采样计时计数器
 static uint32_t count_cell_voltage = 0;
 static uint32_t count_battery_voltage = 0;
@@ -33,14 +34,51 @@ static void BMS_MonitorBattery(void);
 static void BMS_MonitorSysMode(void);
 
 // 电池监控任务入口函数
-void BMS_BatteryMonitorTaskEntry(void *pvParaeters)
+void BMS_BatteryMonitorTaskEntry(void *pvParameters)
 {
-    BQ769x0_Init();
+    BQ769X0_ResultTypedef initResult;
+
+    (void)pvParameters;
+
+/*@brief  AFE初始化流程
+  *     写入AFE配置
+            ↓
+        读取并校验
+            ↓
+        校验失败？
+        ┌──┴──┐
+        是     否
+        ↓      ↓
+通知Fault失败   强制关闭双MOS
+等待5秒          ↓
+重新初始化       通知Fault成功
+                  ↓
+              进入正常任务 
+*/
+    do
+    {
+        BQ769x0_Init();
+        initResult = BQ769x0_VerifyProtectionConfig();
+        if(initResult == BQ_RESULT_OK)
+        {
+            initResult = BQ769x0_ForceBothMosOff();
+        }
+        BMS_FaultSetAfeReady(initResult);
+
+        if(initResult != BQ_RESULT_OK)
+        {
+            BMS_ERROR("AFE初始化失败，错误码: %d", initResult);
+            vTaskDelay(pdMS_TO_TICKS(5000u)); // 延时5秒后重试
+        }
+    }
+    while(initResult != BQ_RESULT_OK);
+
+
     while (1)
     {
         BMS_MonitorBattery();
         BMS_MonitorSysMode();
-        vTaskDelay(1000);
+        vTaskDelay(100);
     }
 }
 
@@ -48,28 +86,28 @@ void BMS_BatteryMonitorTaskEntry(void *pvParaeters)
 static void BMS_MonitorBattery(void)
 {
     // 单体电压采样计时
-    count_cell_voltage += 1000;  // 任务周期为1000ms
+    count_cell_voltage += BMS_MONITOR_TASK_PERIOD_MS;  // 任务周期为1000ms
     if(count_cell_voltage >= UADATA_CELL_VOLTAGE_SAMPLE_PERIOD)
     {
         count_cell_voltage = 0;
         BMS_HAL_MonitorGetAllCellVoltage();
     }
     // 电池总电压采样计时
-    count_battery_voltage += 1000;
+    count_battery_voltage += BMS_MONITOR_TASK_PERIOD_MS;
     if(count_battery_voltage >= UADATA_BATTERY_VOLTAGE_SAMPLE_PERIOD)
     {
         count_battery_voltage = 0;
         BMS_HAL_MonitorGetBatteryVoltage();
     }
     // 输出电流采样计时
-    count_output_current += 1000;
+    count_output_current += BMS_MONITOR_TASK_PERIOD_MS;
     if(count_output_current >= UADATA_OUTPUT_CURRENT_SAMPLE_PERIOD)
     {
         count_output_current = 0;
         BMS_HAL_MonitorGetOutputCurrent();
     }
     // 温度采样计时
-    count_temperature += 1000;
+    count_temperature += BMS_MONITOR_TASK_PERIOD_MS;
     if(count_temperature >= UADATA_TEMPERATURE_SAMPLE_PERIOD)
     {
         count_temperature = 0;

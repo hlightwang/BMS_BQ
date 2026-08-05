@@ -383,6 +383,12 @@ else
      发生I2C或CRC错误 
 }
 */
+/**
+ * @brief  负载检测
+ * @return loadPresent
+ *          有负载：loadPresent = true
+ *          无负载：loadPresent = false
+ */
 BQ769X0_ResultTypedef BQ769x0_LoadDetect(bool *loadPresent)
 {
     uint8_t sysCtrl1;
@@ -413,10 +419,38 @@ void BQ769x0_EnterShipMode(void)
     BQ769x0_WriteReg(BQ_SYS_CTRL1, 0x02);
 }
 
-void BQ769x0_CellBalanceControl(BQ769X0_CellIndexTypedef CellIndex, BQ769X0_StateTypedef NewState)
+BQ769X0_ResultTypedef BQ769x0_CellBalanceControl(
+    BQ769X0_CellIndexTypedef CellIndex,
+    BQ769X0_StateTypedef NewState)
 {
-    static uint8_t cellBalValue = 0u;
     uint8_t cellMask = (uint8_t)CellIndex & 0x1Fu;
+    uint8_t cellBalValue;
+    uint8_t verifyValue;
+    uint8_t result;
+
+    if((NewState != BQ_STATE_ENABLE) &&
+       (NewState != BQ_STATE_DISABLE))
+    {
+        return BQ_RESULT_INVALID_ARG;
+    }
+
+    /*
+     * Read the real register instead of relying on a software mirror.
+     * DEVICE_XREADY can clear CELLBAL1 inside the AFE.
+     */
+    if((NewState == BQ_STATE_DISABLE) &&
+       (cellMask == 0x1Fu))
+    {
+        cellBalValue = 0u;
+    }
+    else
+    {
+        result = BQ769x0_ReadReg(BQ_CELLBAL1, &cellBalValue);
+        if(result != 0u)
+        {
+            return BQ769x0_ConvertResult(result);
+        }
+    }
 
     if(NewState == BQ_STATE_ENABLE)
     {
@@ -427,7 +461,24 @@ void BQ769x0_CellBalanceControl(BQ769X0_CellIndexTypedef CellIndex, BQ769X0_Stat
         cellBalValue &= (uint8_t)(~cellMask);
     }
 
-    BQ769x0_WriteReg(BQ_CELLBAL1, cellBalValue);
+    result = BQ769x0_WriteReg(BQ_CELLBAL1, cellBalValue);
+    if(result != 0u)
+    {
+        return BQ769x0_ConvertResult(result);
+    }
+
+    result = BQ769x0_ReadReg(BQ_CELLBAL1, &verifyValue);
+    if(result != 0u)
+    {
+        return BQ769x0_ConvertResult(result);
+    }
+
+    if((verifyValue & 0x1Fu) != (cellBalValue & 0x1Fu))
+    {
+        return BQ_RESULT_VERIFY_ERROR;
+    }
+
+    return BQ_RESULT_OK;
 }
 
 void BQ769X0_SCDDelaySet(BQ769X0_SCDDelayTypedef SCDDelay)
@@ -627,6 +678,41 @@ BQ769X0_ResultTypedef BQ769x0_SetDischargeMos(bool enable)
         {
             return BQ_RESULT_VERIFY_ERROR;
         }
+    }
+
+    return BQ_RESULT_OK;
+}
+
+/*
+@brief: Force CHG and DSG off without a read-before-write dependency.
+@note: 0x40 keeps CC_EN enabled and clears CHG_ON/DSG_ON.
+*/
+BQ769X0_ResultTypedef BQ769x0_ForceBothMosOff(void)
+{
+    uint8_t verifyValue;
+    uint8_t result;
+
+    result = BQ769x0_WriteReg(BQ_SYS_CTRL2, 0x40u);
+    if(result != 0u)
+    {
+        return BQ769x0_ConvertResult(result);
+    }
+
+    result = BQ769x0_ReadReg(BQ_SYS_CTRL2, &verifyValue);
+    if(result != 0u)
+    {
+        return BQ769x0_ConvertResult(result);
+    }
+
+    if((verifyValue & (BQ_SYS_CTRL2_CHG_ON |
+                       BQ_SYS_CTRL2_DSG_ON)) != 0u)
+    {
+        return BQ_RESULT_VERIFY_ERROR;
+    }
+
+    if((verifyValue & 0xFCu) != 0x40u)
+    {
+        return BQ_RESULT_VERIFY_ERROR;
     }
 
     return BQ_RESULT_OK;

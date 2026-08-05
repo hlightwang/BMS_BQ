@@ -1,13 +1,16 @@
 #include "bms_energy.h"
+#include "bms_fault.h"
 
 #define BMS_DBG_TAG "Energy"
 
 extern TimerHandle_t pTimerBalance;
+extern TaskHandle_t  xEnergyManageTaskHandle;
 
 static void BMS_EnergyModeManage(void);
 static void BMS_EnergyBalanceManage(void);
-static void BMS_EnergyStopBalance(void);
+static BQ769X0_ResultTypedef BMS_EnergyStopBalance(void);
 static bool BMS_BlanceStartTimer(uint32_t sec);
+static BQ769X0_ResultTypedef BMS_EnergyFinishBalanceCycle(void);
 
 volatile uint8_t ReceiveUartFlag = 0;
 volatile bool BalanceTimmeFlag = false;
@@ -27,30 +30,78 @@ BMS_EnergyDataTypedef BMS_EnergyData =
 	.BalanceRecord 		 = BQ_CELL_NONE,
 };
 
-
 /**
  * @brief 均衡定时器回调函数
-*/
+ * 均衡时间到期，只通知Energy任务，真正关闭均衡由Energy任务执行
+ */
 void BMS_BlanceTimerEntry(TimerHandle_t xTimer)
 {
-    //1.关闭均衡MOS
-    BMS_Hal_ControlCellBalance(BQ_CELL_ALL,BMS_STATE_DISABLE);
-    //2.清零均衡标志位
-    BMS_EnergyData.BalanceRecord = BQ_CELL_NONE;
-    //3.清零回调Flag
-    BalanceTimmeFlag = false;
-    //4.清零电压回升时间
-    BalanceVoltRiseTime = BALANCE_VOLT_RISE_DELAY + xTaskGetTickCount();
+    (void)xTimer;
+    if(xEnergyManageTaskHandle != NULL)
+    {
+        xTaskNotifyGive(xEnergyManageTaskHandle);
+    }
+    // BQ769X0_ResultTypedef result;
+
+    // //1.关闭均衡MOS
+    // result = BMS_Hal_ControlCellBalance(BQ_CELL_ALL,BMS_STATE_DISABLE);
+    // if(result != BQ_RESULT_OK)
+    // {
+    //     BMS_ERROR("均衡定时关闭失败，错误码: %d", (int)result);
+    //     BMS_FaultReportBalanceFailure(result);
+    //     return;
+    // }
+    // //2.清零均衡标志位
+    // BMS_EnergyData.BalanceRecord = BQ_CELL_NONE;
+    // //3.清零回调Flag
+    // BalanceTimmeFlag = false;
+    // //4.清零电压回升时间
+    // BalanceVoltRiseTime = BALANCE_VOLT_RISE_DELAY + xTaskGetTickCount();
 }
 
 // 均衡管理任务
+/**等待逻辑：
+ * Energy任务执行到ulTaskNotifyTake()
+             ↓
+当前是否已经有通知？
+      ┌──────┴──────┐
+     有              没有
+      ↓               ↓
+立即返回非0       进入阻塞态等待
+                      ↓
+             最多等待1秒
+                ┌─────┴─────┐
+           期间收到通知     1秒都没通知
+                ↓              ↓
+          立即结束等待      超时结束等待
+          返回非0           返回0
+ */
 void BMS_EnergyManageTaskEntry(void *pvParameters)
 {
+    BQ769X0_ResultTypedef result;
+    (void)pvParameters;
     while (1)
     {
         BMS_EnergyModeManage();
         BMS_EnergyBalanceManage();
-        vTaskDelay(1000);
+        /*
+         * 最多等待1秒。
+         * 如果均衡定时器到期，会立即被通知唤醒。
+         */
+        if(ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(1000u)) > 0)
+        {
+            BMS_INFO("均衡定时器到期");
+            result = BMS_EnergyFinishBalanceCycle();
+            if(result != BQ_RESULT_OK)
+            {
+                BMS_ERROR("均衡定时器到期，关闭均衡失败，错误码: %d", (int)result);
+                BMS_FaultReportBalanceFailure(result);
+            }
+            else
+            {
+                BMS_INFO("本轮均衡结束");
+            }
+        }
     }
 }
 
@@ -62,7 +113,8 @@ void BMS_EnergyManageTaskEntry(void *pvParameters)
  */
 static void BMS_EnergyModeManage(void)
 {
-    BQ769X0_ResultTypedef result = BQ_RESULT_OK;
+    BMS_FaultCommandResultTypedef result = BMS_FAULT_CMD_OK;
+    BQ769X0_ResultTypedef balanceResult;
 
     if(ReceiveUartFlag != 0) //收到控制指令
     {
@@ -72,11 +124,10 @@ static void BMS_EnergyModeManage(void)
                 if(BMS_GlobalParam.Charge == BMS_STATE_DISABLE && BMS_GlobalParam.Discharge == BMS_STATE_DISABLE)
                 {
                     
-                    //关闭均衡，防止大电流开启放电，冲击放电的同时影响均衡
-                    BMS_EnergyStopBalance();
-
-                    result = BMS_Hal_ControlDischarge(BMS_STATE_ENABLE);
-                    if(result == BQ_RESULT_OK)
+                    result = BMS_FaultRequestMos(
+                        BMS_MOS_CHANNEL_DISCHARGE,
+                        BMS_STATE_ENABLE);
+                    if(result == BMS_FAULT_CMD_OK)
                     {
                         BMS_GlobalParam.Discharge = BMS_STATE_ENABLE;
                         BMS_INFO("开启放电模式成功");
@@ -105,8 +156,10 @@ static void BMS_EnergyModeManage(void)
             case 2: //关闭放电
                 if(BMS_GlobalParam.Charge == BMS_STATE_DISABLE && BMS_GlobalParam.Discharge == BMS_STATE_ENABLE)
                 {
-                    result = BMS_Hal_ControlDischarge(BMS_STATE_DISABLE);
-                    if(result == BQ_RESULT_OK)
+                    result = BMS_FaultRequestMos(
+                        BMS_MOS_CHANNEL_DISCHARGE,
+                        BMS_STATE_DISABLE);
+                    if(result == BMS_FAULT_CMD_OK)
                     {
                         BMS_GlobalParam.Discharge = BMS_STATE_DISABLE;
                         BMS_INFO("关闭放电模式成功");
@@ -135,8 +188,10 @@ static void BMS_EnergyModeManage(void)
             case 3: //开启充电
                 if(BMS_GlobalParam.Charge == BMS_STATE_DISABLE && BMS_GlobalParam.Discharge == BMS_STATE_DISABLE)
                 {
-                    result = BMS_Hal_ControlCharge(BMS_STATE_ENABLE);
-                    if(result == BQ_RESULT_OK)
+                    result = BMS_FaultRequestMos(
+                        BMS_MOS_CHANNEL_CHARGE,
+                        BMS_STATE_ENABLE);
+                    if(result == BMS_FAULT_CMD_OK)
                     {
                         BMS_GlobalParam.Charge = BMS_STATE_ENABLE;
                         BMS_INFO("开启充电模式成功");
@@ -170,8 +225,10 @@ static void BMS_EnergyModeManage(void)
                     // BMS_INFO("关闭充电模式");
                     // ReceiveUartFlag = 0;
                     // break;
-                    result = BMS_Hal_ControlCharge(BMS_STATE_DISABLE);
-                    if(result == BQ_RESULT_OK)
+                    result = BMS_FaultRequestMos(
+                        BMS_MOS_CHANNEL_CHARGE,
+                        BMS_STATE_DISABLE);
+                    if(result == BMS_FAULT_CMD_OK)
                     {
                         BMS_GlobalParam.Charge = BMS_STATE_DISABLE;
                         BMS_INFO("关闭充电模式成功");
@@ -198,6 +255,13 @@ static void BMS_EnergyModeManage(void)
                 }
                 break;
             case 5: //开启均衡
+                if(BMS_FaultIsBalanceAllowed() == false)
+                {
+                    BMS_INFO("当前存在故障，不能开启均衡");
+                    ReceiveUartFlag = 0;
+                    break;
+                }
+
                 if(BMS_GlobalParam.Discharge == BMS_STATE_ENABLE)
                 {
                     BMS_INFO("当前模式为放电模式，不能开启均衡");
@@ -211,10 +275,17 @@ static void BMS_EnergyModeManage(void)
                 BMS_INFO("开启均衡");
                 break;
             case 6: //关闭均衡
-                BMS_EnergyStopBalance();
-
+                balanceResult = BMS_EnergyStopBalance();
+                if(balanceResult == BQ_RESULT_OK)
+                {
+                    BMS_INFO("关闭均衡成功");
+                }
+                else
+                {
+                    BMS_ERROR("关闭均衡失败，错误码: %d", (int)balanceResult);
+                    BMS_FaultReportBalanceFailure(balanceResult);
+                }
                 ReceiveUartFlag = 0;
-                BMS_INFO("关闭均衡");
                 break;
             default:
                 BMS_INFO("未知指令");
@@ -227,9 +298,9 @@ static void BMS_EnergyModeManage(void)
 /**
  * @brief  硬件均衡控制停止
 */
-static void BMS_EnergyStopBalance(void)
+static BQ769X0_ResultTypedef BMS_EnergyStopBalance(void)
 {
-    BMS_GlobalParam.Balance = BMS_STATE_DISABLE;
+    BQ769X0_ResultTypedef result;
 
     //停止未结束的均衡定时器并关闭硬件均衡
     if(pTimerBalance != NULL)
@@ -237,13 +308,28 @@ static void BMS_EnergyStopBalance(void)
         xTimerStop(pTimerBalance, 0);
     }
     //1.关闭均衡MOS
-    BMS_Hal_ControlCellBalance(BQ_CELL_ALL,BMS_STATE_DISABLE);
+    result = BMS_Hal_ControlCellBalance(BQ_CELL_ALL,BMS_STATE_DISABLE);
+    if(result != BQ_RESULT_OK)
+    {
+        return result;
+    }
+    /*
+     * 只有关闭并读回确认成功后，才能同步软件状态。
+     */
+    BMS_GlobalParam.Balance = BMS_STATE_DISABLE;
     //2.清零均衡标志位
     BMS_EnergyData.BalanceRecord = BQ_CELL_NONE;
     //3.清零回调Flag
     BalanceTimmeFlag = false;
     //4.清零电压回升时间
     BalanceVoltRiseTime = BALANCE_VOLT_RISE_DELAY + xTaskGetTickCount();
+
+    return BQ_RESULT_OK;
+}
+
+BQ769X0_ResultTypedef BMS_EnergyEmergencyStopBalance(void)
+{
+    return BMS_EnergyStopBalance();
 }
 
 /**
@@ -280,9 +366,9 @@ uint8_t BMS_EnergyGetBalanceState(void)
     {
         return 2u;
     }
-
     return 1u;
 }
+
 static void BMS_EnergyBalanceManage(void)
 {
     uint8_t index;
@@ -354,8 +440,28 @@ static void BMS_EnergyBalanceManage(void)
                     //5.2 存在需要均衡的单体则开启均衡功能
                     if(BMS_EnergyData.BalanceRecord != BQ_CELL_NONE)
                     {
+                        BQ769X0_ResultTypedef balanceResult;
+                        BQ769X0_ResultTypedef stopResult;
+
                         //控制均衡MOS
-                        BMS_Hal_ControlCellBalance((BQ769X0_CellIndexTypedef)BMS_EnergyData.BalanceRecord, BMS_STATE_ENABLE);
+                        balanceResult = BMS_Hal_ControlCellBalance((BQ769X0_CellIndexTypedef)BMS_EnergyData.BalanceRecord,BMS_STATE_ENABLE);
+                        if(balanceResult != BQ_RESULT_OK)
+                        {
+                            BMS_ERROR("开启均衡失败，错误码: %d",(int)balanceResult);
+                            /*
+                            * 开启失败可能是写入成功但读回失败，
+                            * 因此必须尝试关闭全部均衡通道。
+                            */
+                            stopResult = BMS_EnergyStopBalance();
+                            /* 将原来开启失败通知Fault模块*/
+                            BMS_FaultReportBalanceFailure(balanceResult);
+                            /* 如果安全关闭也失败，再记录关闭失败 */
+                            if(stopResult != BQ_RESULT_OK)
+                            {
+                                BMS_FaultReportBalanceFailure(stopResult);
+                            }
+                            return;
+                        }
 
                         //打印被均衡的单体编号
                         for (uint8_t i = 0; i < 16; i++) {
@@ -369,7 +475,16 @@ static void BMS_EnergyBalanceManage(void)
                         if (!BMS_BlanceStartTimer(BMS_EnergyData.BalanceCycleTime))
                         {
                             BMS_ERROR("启动均衡定时器失败");
-                            BMS_EnergyStopBalance();
+                            /*
+                            * 均衡已经开启但定时器启动失败，
+                            * 必须立即关闭均衡，避免无限期导通。
+                            */
+                            stopResult = BMS_EnergyStopBalance();
+                            if(stopResult != BQ_RESULT_OK)
+                            {
+                                BMS_ERROR("关闭均衡失败，错误码: %d",(int)stopResult);
+                                BMS_FaultReportBalanceFailure(stopResult);
+                            }
                             return;
                         }
                         //BlanceFlag置1表示禁止接通
@@ -386,4 +501,30 @@ static void BMS_EnergyBalanceManage(void)
             BalanceVoltRiseTime = BALANCE_VOLT_RISE_DELAY + xTaskGetTickCount();
         }
     }
+}
+
+/**
+ * @brief 结束当前一次均衡周期
+ */
+static BQ769X0_ResultTypedef BMS_EnergyFinishBalanceCycle(void)
+{
+    BQ769X0_ResultTypedef result;
+
+    //1.关闭均衡MOS
+    result = BMS_Hal_ControlCellBalance(BQ_CELL_ALL,BMS_STATE_DISABLE);
+    if(result != BQ_RESULT_OK)
+    {
+        return result;
+    }
+    /*
+     * 只有关闭并读回确认成功后，才能同步软件状态。
+     */
+    //2.清零均衡标志位
+    BMS_EnergyData.BalanceRecord = BQ_CELL_NONE;
+    //3.清零回调Flag
+    BalanceTimmeFlag = false;
+    //4.清零电压回升时间
+    BalanceVoltRiseTime = BALANCE_VOLT_RISE_DELAY + xTaskGetTickCount();
+
+    return BQ_RESULT_OK;
 }
