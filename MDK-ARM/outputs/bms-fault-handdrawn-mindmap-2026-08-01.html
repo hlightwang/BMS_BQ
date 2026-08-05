@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BMS Fault函数调用手绘思维导图</title>
+<style>
+  :root{
+    --bg:#f7f4ed;--paper:#fffdf8;--ink:#222126;--muted:#69646e;
+    --purple:#8f6ee8;--purple2:#b8a5f5;--lav:#f1edff;
+    --orange:#bd5d18;--teal:#173e47;--line:#343139;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;color:var(--ink);font-family:"Times New Roman","SimSun","宋体","瀹嬩綋",serif;
+    font-size:19px;line-height:1.75;background-color:var(--bg);
+    background-image:linear-gradient(rgba(102,89,75,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(102,89,75,.045) 1px,transparent 1px),repeating-linear-gradient(0deg,rgba(255,255,255,.16) 0,rgba(255,255,255,.16) 1px,transparent 1px,transparent 9px);
+    background-size:34px 34px,34px 34px,100% 9px;
+  }
+  .wrap{width:min(1640px,calc(100vw - 48px));margin:auto;padding:30px 0 88px}
+  header{border-top:2px solid var(--ink);border-bottom:1px solid var(--ink);padding:20px 0 30px}
+  .ribbon{display:flex;justify-content:space-between;gap:20px;color:var(--muted);font-size:15px;border-bottom:1px solid rgba(30,27,24,.2);padding-bottom:9px}
+  .kicker{margin-top:25px;color:var(--purple);font-size:22px}
+  h1{font-size:clamp(48px,6.2vw,92px);font-weight:400;line-height:1.04;margin:5px 0 15px}
+  .subtitle{max-width:1250px;font-size:23px;color:var(--muted);margin:0}.path{color:var(--teal);word-break:break-all}
+  nav{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:8px;padding:13px 0;background:rgba(247,244,237,.91);backdrop-filter:blur(8px);border-bottom:1px solid rgba(30,27,24,.2)}
+  nav a{color:var(--ink);text-decoration:none;border:1px solid rgba(50,45,54,.45);background:rgba(255,253,248,.8);padding:3px 10px;font-size:15px}
+  section{display:grid;grid-template-columns:105px minmax(0,1fr);gap:30px;padding:48px 0 58px;border-bottom:1px solid rgba(30,27,24,.28)}
+  .num{font-size:72px;line-height:.9;color:var(--purple)}
+  h2{font-size:42px;font-weight:400;line-height:1.2;margin:0 0 14px}h3{font-size:27px;color:var(--teal);margin:30px 0 10px}
+  p{margin:0 0 16px}.lead{font-size:22px;max-width:1250px}
+  .legend{display:flex;flex-wrap:wrap;gap:10px 20px;margin:18px 0;color:var(--muted);font-size:15px}.legend i{display:inline-block;width:25px;height:14px;margin-right:7px;vertical-align:-2px;border:2px solid var(--purple);background:repeating-linear-gradient(135deg,#f2efff 0,#f2efff 5px,#dcd3ff 6px,#dcd3ff 7px)}
+  .legend .diamond{transform:rotate(45deg);width:16px;height:16px;margin:0 11px 0 5px}.legend .solid{height:2px;border:0;background:#343139}.legend .dash{height:2px;border:0;background:repeating-linear-gradient(90deg,#343139 0,#343139 7px,transparent 7px,transparent 12px)}
+  .diagram{margin:22px 0 28px;padding:18px;background:rgba(255,253,248,.82);border:1px solid rgba(44,39,48,.3);overflow:auto;box-shadow:8px 8px 0 rgba(111,86,157,.045)}
+  .diagram svg{display:block;width:100%;min-width:1120px;height:auto}.diagram-title{display:flex;justify-content:space-between;gap:15px;margin-bottom:10px;font-size:15px;color:var(--muted)}
+  svg text{font-family:"Times New Roman","SimSun","宋体",serif;fill:var(--ink)}
+  svg .edge{fill:none;stroke:var(--line);stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+  svg .edge.dashed{stroke-dasharray:8 7;opacity:.75}svg .edge.danger{stroke:#9b4337;stroke-width:2.4}
+  svg .edge-label{font-size:16px;paint-order:stroke;stroke:#fffdf8;stroke-width:5px;stroke-linejoin:round}
+  svg .node-shape{stroke:var(--purple);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  svg .node-shape.group{stroke:#6d55b9}svg .node-shape.external{stroke:#45718a}svg .node-shape.danger{stroke:#a64b40}svg .node-shape.safe{stroke:#39735d}
+  svg .node-title{font-size:19px;font-weight:700}svg .node-sub{font-size:15px;fill:#5f5965}svg .group-title{font-size:20px;font-weight:700;fill:#6248b0}
+  .note{padding:18px 23px;margin:20px 0;background:rgba(236,230,255,.66);border-left:5px solid var(--purple);font-size:20px;color:#493b75}
+  .note.teal{background:rgba(222,235,232,.72);border-color:var(--teal);color:#183a42}
+  table{width:100%;border-collapse:collapse;margin:20px 0;background:rgba(255,253,248,.72)}th,td{border:1px solid rgba(43,38,47,.24);padding:11px 13px;text-align:left;vertical-align:top;line-height:1.55}th{color:#574195;background:rgba(232,226,251,.72)}td:first-child{color:#674ab9;white-space:nowrap}
+  .risk{display:grid;grid-template-columns:64px 1fr;gap:17px;padding:18px 0;border-top:1px solid rgba(43,38,47,.22)}.risk:last-child{border-bottom:1px solid rgba(43,38,47,.22)}.risk b{font-size:35px;color:var(--purple);font-weight:400}
+  footer{border-top:2px solid var(--ink);padding-top:28px;color:var(--muted);font-size:16px}
+  @media(max-width:980px){.wrap{width:calc(100vw - 22px)}section{grid-template-columns:1fr}.num{font-size:52px}nav{position:static}.ribbon{flex-direction:column}body{font-size:17px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <div class="ribbon"><span>BMS Fault Source Map</span><span>STM32F1 · BQ76920 · FreeRTOS</span><span>feature/fault-manager</span></div>
+    <div class="kicker">当前磁盘代码 · 手绘紫色斜线风格</div>
+    <h1>Fault函数调用<br>思维导图</h1>
+    <p class="subtitle">严格依据当前 <span class="path">BMS/Core/bms_fault.c</span> 与 <span class="path">bms_fault.h</span> 绘制。矩形代表函数，菱形代表判断，实线代表真实函数调用，虚线只表示模块归属或数据关系。</p>
+  </header>
+  <nav><a href="#panorama">01 全景导图</a><a href="#poll">02 轮询主链</a><a href="#comm">03 通信与保护</a><a href="#mos">04 MOS请求</a><a href="#recovery">05 故障恢复</a><a href="#query">06 查询接口</a><a href="#index">07 调用索引</a><a href="#risk">08 风险清单</a><a href="#route">09 建议路线</a></nav>
+
+  <section id="panorama"><div class="num">01</div><div>
+    <h2>26个Fault函数全景思维导图</h2>
+    <p class="lead">从 <b>bms_fault.c</b> 向右分成初始化、100 ms轮询、MOS控制、故障恢复、查询与清除五条支路。该图用于建立整体结构认识，后续图再展开判断分支。</p>
+    <div class="legend"><span><i></i>函数节点</span><span><i class="diamond"></i>条件判断</span><span><i class="solid"></i>真实调用</span><span><i class="dash"></i>分组/数据关系</span></div>
+    <div class="diagram"><div class="diagram-title"><span>全景图：包含9个公开接口、17个static内部函数</span><span>建议浏览器缩放至80%～100%</span></div><svg id="map-panorama" viewBox="0 0 1540 1710" aria-label="Fault全部函数全景思维导图"></svg></div>
+    <div class="note">全景图里的“模块分组”使用虚线；只有函数之间的实线箭头才表示源码中真实发生的调用。</div>
+  </div></section>
+
+  <section id="poll"><div class="num">02</div><div>
+    <h2>上电初始化与100 ms轮询主链</h2>
+    <p class="lead">上电先进入默认不可信状态；Monitor完成AFE配置校验和双MOS关闭读回后，Fault任务才进入正常周期闭环。</p>
+    <div class="diagram"><div class="diagram-title"><span>主入口：Application → Init / TaskEntry；Monitor → SetAfeReady</span><span>判断分支标注“是/否”</span></div><svg id="map-poll" viewBox="0 0 1400 1900" aria-label="Fault初始化与周期轮询流程图"></svg></div>
+  </div></section>
+
+  <section id="comm"><div class="num">03</div><div>
+    <h2>通信故障与保护动作调用链</h2>
+    <p class="lead">I²C/CRC错误先累计，达到连续失败门限后形成正式通信故障；故障位图再转换成保护动作，执行均衡和MOS关断。</p>
+    <div class="diagram"><div class="diagram-title"><span>通信：HandleCommResult</span><span>保护：BuildAction → ApplyProtection</span></div><svg id="map-comm" viewBox="0 0 1450 1620" aria-label="通信故障和保护动作流程图"></svg></div>
+  </div></section>
+
+  <section id="mos"><div class="num">04</div><div>
+    <h2>正常MOS请求与失败安全回滚</h2>
+    <p class="lead"><b>BMS_FaultRequestMos()</b>是Energy层正常开关CHG/DSG的入口。开启要检查AFE、许可、另一MOS真实状态；关闭命令始终允许尝试。</p>
+    <div class="diagram"><div class="diagram-title"><span>业务路径：Energy → RequestMos</span><span>失败：RecordControlFailure → ForceSafeOff</span></div><svg id="map-mos" viewBox="0 0 1400 1900" aria-label="MOS请求和安全回滚流程图"></svg></div>
+  </div></section>
+
+  <section id="recovery"><div class="num">05</div><div>
+    <h2>故障恢复思维导图</h2>
+    <p class="lead"><b>BMS_FaultProcessRecovery()</b>在每次正常轮询末尾执行。它只恢复许可，不会自动重新打开MOS。</p>
+    <div class="diagram"><div class="diagram-title"><span>OV / UV / OCD / SCD / DEVICE / OVRD / COMM</span><span>W1C成功后下一轮读回确认</span></div><svg id="map-recovery" viewBox="0 0 1500 1690" aria-label="Fault故障恢复流程图"></svg></div>
+  </div></section>
+
+  <section id="query"><div class="num">06</div><div>
+    <h2>公开查询与清除请求接口</h2>
+    <p class="lead">这些接口都通过同一个Fault Mutex访问上下文。查询函数只返回快照；RequestClear只登记请求，不立即删除活动故障。</p>
+    <div class="diagram"><div class="diagram-title"><span>Mutex是否为NULL：检查“锁有没有创建”</span><span>xSemaphoreTake：处理“锁现在是否被占用”</span></div><svg id="map-query" viewBox="0 0 1400 1230" aria-label="Fault查询和清除接口流程图"></svg></div>
+  </div></section>
+
+  <section id="index"><div class="num">07</div><div>
+    <h2>完整函数调用索引</h2>
+    <table><thead><tr><th>函数</th><th>直接调用者</th><th>直接调用的Fault函数</th><th>作用</th></tr></thead><tbody>
+      <tr><td>BMS_FaultInit</td><td>Application</td><td>无</td><td>初始化Context、默认故障和Mutex</td></tr>
+      <tr><td>BMS_FaultSetAfeReady</td><td>Monitor</td><td>UpdatePermission、CalculateLevel</td><td>同步AFE初始化结果</td></tr>
+      <tr><td>BMS_FaultTaskEntry</td><td>FreeRTOS任务</td><td>Poll</td><td>100 ms任务入口</td></tr>
+      <tr><td>BMS_FaultPoll</td><td>TaskEntry</td><td>ForceSafeOff、HandleCommResult、ParseSysStat、UpdateMosState、UpdatePermission、BuildAction、ApplyProtection、ProcessRecovery、CalculateLevel</td><td>周期主闭环</td></tr>
+      <tr><td>BMS_FaultParseSysStat</td><td>Poll</td><td>无</td><td>SYS_STAT转换为32位故障图</td></tr>
+      <tr><td>BMS_FaultHandleCommResult</td><td>Poll、LoadRemoved、ClearSysStatBit</td><td>ForceSafeOff</td><td>通信计数、Pending及正式故障</td></tr>
+      <tr><td>BMS_FaultUpdateMosState</td><td>Poll</td><td>无</td><td>由SYS_CTRL2同步MOS三态</td></tr>
+      <tr><td>BMS_FaultUpdatePermission</td><td>SetAfeReady、Poll、RequestMos、ProcessRecovery</td><td>无</td><td>计算三项许可</td></tr>
+      <tr><td>BMS_FaultCalculateLevel</td><td>SetAfeReady、Poll、RequestMos</td><td>无</td><td>计算最高故障等级</td></tr>
+      <tr><td>BMS_FaultBuildAction</td><td>Poll</td><td>无</td><td>位图转换为保护动作</td></tr>
+      <tr><td>BMS_FaultApplyProtection</td><td>Poll</td><td>CloseMos、ForceSafeOff</td><td>执行关均衡和MOS保护</td></tr>
+      <tr><td>BMS_FaultCloseMos</td><td>ApplyProtection</td><td>RecordControlFailure</td><td>保护路径关闭单MOS</td></tr>
+      <tr><td>BMS_FaultRequestMos</td><td>Energy</td><td>UpdatePermission、RecordControlFailure、ForceSafeOff、CalculateLevel</td><td>正常MOS控制入口</td></tr>
+      <tr><td>BMS_FaultRecordControlFailure</td><td>CloseMos、RequestMos</td><td>无</td><td>立即记录MOS未知和控制失败</td></tr>
+      <tr><td>BMS_FaultForceSafeOff</td><td>Poll、HandleCommResult、ApplyProtection、RequestMos</td><td>无</td><td>强制关闭双MOS并读回</td></tr>
+      <tr><td>BMS_FaultProcessRecovery</td><td>Poll</td><td>AllCellsAtOrBelow、AllCellsAtOrAbove、LoadRemoved、ReleaseElapsed、ClearSysStatBit、UpdatePermission</td><td>故障恢复和锁存清除</td></tr>
+      <tr><td>BMS_FaultAllCellsAtOrBelow</td><td>ProcessRecovery</td><td>无</td><td>OV恢复电压条件</td></tr>
+      <tr><td>BMS_FaultAllCellsAtOrAbove</td><td>ProcessRecovery</td><td>无</td><td>UV恢复电压条件</td></tr>
+      <tr><td>BMS_FaultLoadRemoved</td><td>ProcessRecovery</td><td>HandleCommResult</td><td>负载移除与近零电流判断</td></tr>
+      <tr><td>BMS_FaultReleaseElapsed</td><td>ProcessRecovery</td><td>无</td><td>连续满足5秒计时</td></tr>
+      <tr><td>BMS_FaultClearSysStatBit</td><td>ProcessRecovery</td><td>HandleCommResult</td><td>W1C清除BQ状态位</td></tr>
+      <tr><td>BMS_FaultRequestClear</td><td>上层预留</td><td>无</td><td>登记人工清除请求</td></tr>
+      <tr><td>BMS_FaultGetStatus</td><td>上层预留</td><td>无</td><td>复制完整状态快照</td></tr>
+      <tr><td>BMS_FaultIsChargeAllowed</td><td>上层预留</td><td>无</td><td>查询充电许可</td></tr>
+      <tr><td>BMS_FaultIsDischargeAllowed</td><td>上层预留</td><td>无</td><td>查询放电许可</td></tr>
+      <tr><td>BMS_FaultIsBalanceAllowed</td><td>Energy</td><td>无</td><td>查询均衡许可</td></tr>
+    </tbody></table>
+  </div></section>
+
+  <section id="risk"><div class="num">08</div><div>
+    <h2>风险清单</h2>
+    <div class="risk"><b>01</b><div><h3>全景图中的分组不等于调用</h3><p>图中虚线只帮助理解结构，不能当成C函数直接调用关系；直接调用以实线箭头和调用索引表为准。</p></div></div>
+    <div class="risk"><b>02</b><div><h3>OCD和SCD共享恢复计时器</h3><p>当前SCD复用OcdReleaseTiming/OcdReleaseStart。需要验证两个状态位先后锁存时不会共享到错误的开始时间。</p></div></div>
+    <div class="risk"><b>03</b><div><h3>Mutex持有范围包含I²C和跨模块调用</h3><p>保证了“读状态→算动作→执行保护”的原子性，但以后新增锁时要固定Fault、Energy、SoftI2C的锁顺序。</p></div></div>
+  </div></section>
+
+  <section id="route"><div class="num">09</div><div>
+    <h2>建议修改路线</h2>
+    <p class="lead">本次只生成图，没有修改代码。后续如果代码发生变化，建议按以下顺序维护图。</p>
+    <table><thead><tr><th>优先级</th><th>动作</th><th>目的</th></tr></thead><tbody>
+      <tr><td>P0</td><td>先更新调用索引表</td><td>确保函数新增、删除和调用者变化不遗漏</td></tr>
+      <tr><td>P1</td><td>再更新对应详细流程图</td><td>保持成功、失败、是、否分支与代码一致</td></tr>
+      <tr><td>P2</td><td>最后从HTML导出PDF</td><td>HTML作为准确源，PDF用于打印和归档</td></tr>
+    </tbody></table>
+    <div class="note teal">图中所有文字均为HTML/SVG矢量文本，浏览器放大不会模糊；确认内容后可直接打印为PDF。</div>
+  </div></section>
+
+  <footer><p>生成日期：2026-08-01</p><p>源码路径：<span class="path">D:\Document\2026年项目\BMS-自己\代码\BMS_V3.0 - 副本\BMS\Core\bms_fault.c / bms_fault.h</span></p><p>依据当前未提交磁盘代码生成；未修改、提交或推送源码。</p></footer>
+</main>
+
+<script>
+const NS="http://www.w3.org/2000/svg";
+function S(tag,attrs={}){const e=document.createElementNS(NS,tag);for(const[k,v]of Object.entries(attrs))e.setAttribute(k,v);return e}
+function defs(svg,id){
+  const d=S("defs");
+  const p=S("pattern",{id:`h-${id}`,width:12,height:12,patternUnits:"userSpaceOnUse",patternTransform:"rotate(0)"});
+  p.append(S("rect",{width:12,height:12,fill:"#f5f2ff"}),S("path",{d:"M-3 12L12-3M3 15L15 3",stroke:"#d7cff9","stroke-width":2}));d.append(p);
+  const pe=S("pattern",{id:`he-${id}`,width:12,height:12,patternUnits:"userSpaceOnUse"});pe.append(S("rect",{width:12,height:12,fill:"#eef5f8"}),S("path",{d:"M-3 12L12-3M3 15L15 3",stroke:"#cadce5","stroke-width":2}));d.append(pe);
+  const pd=S("pattern",{id:`hd-${id}`,width:12,height:12,patternUnits:"userSpaceOnUse"});pd.append(S("rect",{width:12,height:12,fill:"#fff0ed"}),S("path",{d:"M-3 12L12-3M3 15L15 3",stroke:"#efd0cb","stroke-width":2}));d.append(pd);
+  const ps=S("pattern",{id:`hs-${id}`,width:12,height:12,patternUnits:"userSpaceOnUse"});ps.append(S("rect",{width:12,height:12,fill:"#edf7f0"}),S("path",{d:"M-3 12L12-3M3 15L15 3",stroke:"#cce3d4","stroke-width":2}));d.append(ps);
+  const marker=S("marker",{id:`a-${id}`,viewBox:"0 0 10 10",refX:9,refY:5,markerWidth:7,markerHeight:7,orient:"auto-start-reverse"});marker.append(S("path",{d:"M0 0L10 5L0 10z",fill:"#343139"}));d.append(marker);
+  const mr=S("marker",{id:`ar-${id}`,viewBox:"0 0 10 10",refX:9,refY:5,markerWidth:7,markerHeight:7,orient:"auto-start-reverse"});mr.append(S("path",{d:"M0 0L10 5L0 10z",fill:"#9b4337"}));d.append(mr);
+  const f=S("filter",{id:`r-${id}`,x:"-4%",y:"-7%",width:"108%",height:"114%"});f.append(S("feTurbulence",{type:"fractalNoise",baseFrequency:"0.012",numOctaves:1,seed:7,result:"noise"}),S("feDisplacementMap",{in:"SourceGraphic",in2:"noise",scale:1.2,xChannelSelector:"R",yChannelSelector:"G"}));d.append(f);svg.append(d)
+}
+function addEdge(svg,id,e){const path=S("path",{d:e.d,class:`edge ${e.kind||""}`,"marker-end":`url(#${e.kind==="danger"?"ar":"a"}-${id})`});svg.append(path);if(e.label){const t=S("text",{x:e.lx,y:e.ly,class:"edge-label","text-anchor":"middle"});t.textContent=e.label;svg.append(t)}}
+function addNode(svg,id,n){
+  const g=S("g");let shape;
+  if(n.type==="diamond"){const x=n.x,y=n.y,w=n.w,h=n.h;shape=S("path",{d:`M${x+w/2} ${y+2} L${x+w-3} ${y+h/2} L${x+w/2} ${y+h-2} L${x+3} ${y+h/2} Z`})}
+  else{const x=n.x,y=n.y,w=n.w,h=n.h;shape=S("path",{d:`M${x+5} ${y+2} Q${x+w/2} ${y-2} ${x+w-4} ${y+3} L${x+w+1} ${y+h-4} Q${x+w/2} ${y+h+2} ${x+3} ${y+h-1} Z`})}
+  let fill=`url(#h-${id})`;if(n.kind==="external")fill=`url(#he-${id})`;if(n.kind==="danger")fill=`url(#hd-${id})`;if(n.kind==="safe")fill=`url(#hs-${id})`;
+  shape.setAttribute("fill",fill);shape.setAttribute("class",`node-shape ${n.kind||""}`);shape.setAttribute("filter",`url(#r-${id})`);g.append(shape);
+  const lines=n.lines||[n.label];const cy=n.y+n.h/2;const start=cy-((lines.length-1)*12)+(n.sub?-9:0);
+  lines.forEach((line,i)=>{const t=S("text",{x:n.x+n.w/2,y:start+i*24,"text-anchor":"middle",class:n.group?"group-title":"node-title"});t.textContent=line;g.append(t)});
+  if(n.sub){const t=S("text",{x:n.x+n.w/2,y:start+lines.length*24+2,"text-anchor":"middle",class:"node-sub"});t.textContent=n.sub;g.append(t)}svg.append(g)
+}
+function draw(id,nodes,edges){const svg=document.getElementById(`map-${id}`);defs(svg,id);edges.forEach(e=>addEdge(svg,id,e));nodes.forEach(n=>addNode(svg,id,n))}
+
+draw("panorama",[
+ {x:35,y:760,w:250,h:100,lines:["bms_fault.c"],sub:"26个函数 · 统一Fault上下文",kind:"external"},
+ {x:360,y:80,w:240,h:84,lines:["初始化与任务"],group:true},{x:360,y:375,w:240,h:84,lines:["100 ms轮询"],group:true},{x:360,y:760,w:240,h:84,lines:["MOS控制"],group:true},{x:360,y:1110,w:240,h:84,lines:["故障恢复"],group:true},{x:360,y:1450,w:240,h:84,lines:["查询与清除"],group:true},
+ {x:690,y:25,w:300,h:78,lines:["BMS_FaultInit()"]},{x:690,y:125,w:300,h:78,lines:["BMS_FaultSetAfeReady()"]},{x:690,y:225,w:300,h:78,lines:["BMS_FaultTaskEntry()"]},
+ {x:690,y:345,w:300,h:78,lines:["BMS_FaultPoll()"]},{x:1080,y:300,w:315,h:72,lines:["BMS_FaultParseSysStat()"]},{x:1080,y:390,w:315,h:72,lines:["BMS_FaultHandleCommResult()"]},{x:1080,y:480,w:315,h:72,lines:["BMS_FaultUpdateMosState()"]},{x:1080,y:570,w:315,h:72,lines:["BMS_FaultUpdatePermission()"]},{x:1080,y:660,w:315,h:72,lines:["BMS_FaultCalculateLevel()"]},{x:1080,y:750,w:315,h:72,lines:["BMS_FaultBuildAction()"]},{x:1080,y:840,w:315,h:72,lines:["BMS_FaultApplyProtection()"]},
+ {x:690,y:710,w:300,h:78,lines:["BMS_FaultRequestMos()"]},{x:690,y:810,w:300,h:78,lines:["BMS_FaultCloseMos()"]},{x:690,y:910,w:300,h:78,lines:["BMS_FaultRecordControlFailure()"]},{x:690,y:1010,w:300,h:78,lines:["BMS_FaultForceSafeOff()"]},
+ {x:690,y:1090,w:300,h:78,lines:["BMS_FaultProcessRecovery()"]},{x:1080,y:980,w:315,h:72,lines:["BMS_FaultAllCellsAtOrBelow()"]},{x:1080,y:1070,w:315,h:72,lines:["BMS_FaultAllCellsAtOrAbove()"]},{x:1080,y:1160,w:315,h:72,lines:["BMS_FaultLoadRemoved()"]},{x:1080,y:1250,w:315,h:72,lines:["BMS_FaultReleaseElapsed()"]},{x:1080,y:1340,w:315,h:72,lines:["BMS_FaultClearSysStatBit()"]},
+ {x:690,y:1410,w:300,h:72,lines:["BMS_FaultRequestClear()"]},{x:690,y:1500,w:300,h:72,lines:["BMS_FaultGetStatus()"]},{x:1035,y:1455,w:330,h:68,lines:["BMS_FaultIsChargeAllowed()"]},{x:1035,y:1540,w:330,h:68,lines:["BMS_FaultIsDischargeAllowed()"]},{x:1035,y:1625,w:330,h:68,lines:["BMS_FaultIsBalanceAllowed()"]}
+],[
+ {d:"M285 810 C325 810 325 122 360 122",kind:"dashed"},{d:"M285 810 C325 810 325 417 360 417",kind:"dashed"},{d:"M285 810 C325 810 325 802 360 802",kind:"dashed"},{d:"M285 810 C325 810 325 1152 360 1152",kind:"dashed"},{d:"M285 810 C325 810 325 1492 360 1492",kind:"dashed"},
+ {d:"M600 122 C640 122 650 64 690 64",kind:"dashed"},{d:"M600 122 C640 122 650 164 690 164",kind:"dashed"},{d:"M600 122 C640 122 650 264 690 264",kind:"dashed"},{d:"M990 264 C1020 264 1020 384 1080 384"},{d:"M990 384 C1025 384 1030 336 1080 336"},{d:"M990 384 C1025 384 1030 426 1080 426"},{d:"M990 384 C1025 384 1030 516 1080 516"},{d:"M990 384 C1025 384 1030 606 1080 606"},{d:"M990 384 C1025 384 1030 696 1080 696"},{d:"M990 384 C1025 384 1030 786 1080 786"},{d:"M990 384 C1025 384 1030 876 1080 876"},
+ {d:"M600 802 C640 802 650 749 690 749",kind:"dashed"},{d:"M600 802 C640 802 650 849 690 849",kind:"dashed"},{d:"M600 802 C640 802 650 949 690 949",kind:"dashed"},{d:"M600 802 C640 802 650 1049 690 1049",kind:"dashed"},{d:"M990 749 C1020 749 1020 606 1080 606"},{d:"M990 749 C1040 749 1030 949 990 949"},{d:"M990 849 C1030 849 1030 949 990 949"},{d:"M990 949 C1040 949 1040 1049 990 1049"},
+ {d:"M600 1152 H690",kind:"dashed"},{d:"M990 1129 C1030 1129 1030 1016 1080 1016"},{d:"M990 1129 C1030 1129 1030 1106 1080 1106"},{d:"M990 1129 C1030 1129 1030 1196 1080 1196"},{d:"M990 1129 C1030 1129 1030 1286 1080 1286"},{d:"M990 1129 C1030 1129 1030 1376 1080 1376"},
+ {d:"M600 1492 C640 1492 650 1446 690 1446",kind:"dashed"},{d:"M600 1492 C640 1492 650 1536 690 1536",kind:"dashed"},{d:"M990 1536 C1010 1536 1010 1489 1035 1489",kind:"dashed"},{d:"M990 1536 H1035",kind:"dashed"},{d:"M990 1536 C1010 1536 1010 1659 1035 1659",kind:"dashed"}
+]);
+
+draw("poll",[
+ {x:500,y:25,w:400,h:78,lines:["Application调用 BMS_FaultInit()"]},{x:500,y:145,w:400,h:92,lines:["初始化Fault Context"],sub:"INIT故障 · MOS未知 · 三项许可false"},{x:500,y:280,w:400,h:78,lines:["创建Fault与Monitor任务"]},
+ {x:75,y:410,w:430,h:88,lines:["Monitor初始化并校验AFE"],sub:"VerifyProtectionConfig → ForceBothMosOff",kind:"external"},{x:75,y:550,w:430,h:88,lines:["BMS_FaultSetAfeReady(initResult)"]},{x:75,y:690,w:430,h:88,lines:["UpdatePermission + CalculateLevel"]},
+ {x:780,y:410,w:430,h:88,lines:["BMS_FaultTaskEntry()"]},{x:780,y:550,w:430,h:88,lines:["每100 ms调用 BMS_FaultPoll()"]},
+ {x:500,y:820,w:400,h:120,lines:["BMS_FaultMutex存在？"],type:"diamond"},{x:500,y:995,w:400,h:120,lines:["AfeReady == true？"],type:"diamond"},{x:1000,y:1010,w:310,h:88,lines:["BMS_FaultForceSafeOff()"],sub:"解锁并返回",kind:"danger"},
+ {x:500,y:1170,w:400,h:78,lines:["读取 SYS_STAT 与 SYS_CTRL2"],kind:"external"},{x:500,y:1295,w:400,h:120,lines:["两次读取都成功？"],type:"diamond"},{x:1000,y:1310,w:330,h:94,lines:["HandleCommResult(错误)"],sub:"更新权限/等级 → 解锁返回",kind:"danger"},
+ {x:75,y:1510,w:280,h:82,lines:["HandleCommResult(OK)"]},{x:390,y:1510,w:280,h:82,lines:["ParseSysStat()"]},{x:705,y:1510,w:280,h:82,lines:["UpdateMosState()"]},{x:1020,y:1510,w:280,h:82,lines:["UpdatePermission()"]},
+ {x:230,y:1660,w:300,h:82,lines:["BuildAction()"]},{x:550,y:1660,w:300,h:82,lines:["ApplyProtection()"]},{x:870,y:1660,w:300,h:82,lines:["ProcessRecovery()"]},{x:550,y:1790,w:300,h:82,lines:["CalculateLevel()"],sub:"解锁 → 等待下一周期",kind:"safe"}
+],[
+ {d:"M700 103V145"},{d:"M700 237V280"},{d:"M500 319 C330 319 290 360 290 410"},{d:"M290 498V550"},{d:"M290 638V690"},{d:"M900 319 C1030 319 995 370 995 410"},{d:"M995 498V550"},{d:"M995 638 C995 760 700 730 700 820"},{d:"M700 940V995",label:"是",lx:725,ly:972},{d:"M900 880 C1110 880 1155 950 1155 1010",label:"否",lx:1070,ly:912,kind:"danger"},{d:"M900 1055 H1000",label:"否",lx:950,ly:1040,kind:"danger"},{d:"M700 1115V1170",label:"是",lx:724,ly:1148},{d:"M700 1248V1295"},{d:"M900 1355 H1000",label:"否",lx:950,ly:1340,kind:"danger"},{d:"M700 1415 V1460 H215 V1510",label:"是",lx:720,ly:1450},{d:"M355 1551H390"},{d:"M670 1551H705"},{d:"M985 1551H1020"},{d:"M1160 1592 C1160 1630 380 1620 380 1660"},{d:"M530 1701H550"},{d:"M850 1701H870"},{d:"M1020 1742 C1020 1770 700 1760 700 1790"}
+]);
+
+draw("comm",[
+ {x:500,y:25,w:450,h:82,lines:["BMS_FaultHandleCommResult(result)"]},{x:500,y:150,w:450,h:120,lines:["result == BQ_RESULT_OK？"],type:"diamond"},{x:80,y:330,w:390,h:120,lines:["成功分支"],sub:"FailCount=0 · RecoverCount++ · 必要时清Pending",kind:"safe"},{x:555,y:330,w:390,h:120,lines:["失败分支"],sub:"RecoverCount=0 · FailCount++"},{x:1010,y:330,w:350,h:120,lines:["错误分类"],sub:"I²C / CRC / VERIFY",kind:"danger"},
+ {x:555,y:510,w:390,h:120,lines:["FailCount达到门限？"],type:"diamond"},{x:1010,y:525,w:350,h:90,lines:["Pending写入Active/Latched"],sub:"三项许可=false",kind:"danger"},{x:1010,y:675,w:350,h:82,lines:["BMS_FaultForceSafeOff()"],kind:"danger"},
+ {x:500,y:830,w:450,h:82,lines:["BMS_FaultBuildAction(ActiveFaults)"]},{x:80,y:980,w:280,h:90,lines:["OV"],sub:"关CHG + 停均衡"},{x:400,y:980,w:280,h:90,lines:["UV"],sub:"关DSG + 停均衡"},{x:720,y:980,w:280,h:90,lines:["OCD / SCD"],sub:"关双MOS + 停均衡"},{x:1040,y:980,w:300,h:90,lines:["设备/通信/控制/INIT"],sub:"关双MOS + 停均衡"},
+ {x:500,y:1140,w:450,h:82,lines:["BMS_FaultApplyProtection(&action)"]},{x:65,y:1300,w:390,h:90,lines:["EnergyEmergencyStopBalance()"],kind:"external"},{x:505,y:1300,w:390,h:90,lines:["BMS_FaultCloseMos(CHG)"]},{x:945,y:1300,w:390,h:90,lines:["BMS_FaultCloseMos(DSG)"]},
+ {x:500,y:1470,w:450,h:92,lines:["任一关断失败"],sub:"RecordControlFailure → ForceSafeOff",kind:"danger"}
+],[
+ {d:"M725 107V150"},{d:"M500 210 C340 210 275 250 275 330",label:"是",lx:430,ly:235},{d:"M725 270V330",label:"否",lx:750,ly:300},{d:"M945 390H1010"},{d:"M750 450V510"},{d:"M945 570H1010",label:"是",lx:980,ly:555,kind:"danger"},{d:"M1185 615V675",kind:"danger"},{d:"M725 757V830",kind:"dashed"},{d:"M725 912V940H220V980"},{d:"M725 912V940H540V980"},{d:"M725 912V940H860V980"},{d:"M725 912V940H1190V980"},{d:"M220 1070V1100H725V1140"},{d:"M540 1070V1100H725V1140"},{d:"M860 1070V1100H725V1140"},{d:"M1190 1070V1100H725V1140"},{d:"M725 1222V1260H260V1300"},{d:"M725 1222V1300"},{d:"M725 1222V1260H1140V1300"},{d:"M260 1390V1430H725V1470",kind:"danger"},{d:"M700 1390V1470",kind:"danger"},{d:"M1140 1390V1430H725V1470",kind:"danger"}
+]);
+
+draw("mos",[
+ {x:500,y:25,w:400,h:82,lines:["Energy调用 BMS_FaultRequestMos()"]},{x:500,y:145,w:400,h:120,lines:["参数合法且Mutex存在？"],type:"diamond"},{x:1010,y:160,w:310,h:88,lines:["INVALID_ARG / NOT_READY"],kind:"danger"},{x:500,y:315,w:400,h:82,lines:["获取Fault Mutex"]},
+ {x:500,y:450,w:400,h:120,lines:["请求开启MOS？"],type:"diamond"},{x:70,y:470,w:330,h:82,lines:["关闭命令"],sub:"不受开启许可阻止"},{x:500,y:630,w:400,h:82,lines:["UpdatePermission()"]},{x:500,y:760,w:400,h:120,lines:["AFE就绪且对应Allowed？"],type:"diamond"},{x:1010,y:775,w:310,h:88,lines:["DENIED / NOT_READY"],kind:"danger"},
+ {x:500,y:930,w:400,h:120,lines:["另一MOS真实状态为OFF？"],type:"diamond"},{x:1010,y:945,w:310,h:88,lines:["返回 DENIED"],kind:"danger"},{x:500,y:1100,w:400,h:120,lines:["开启的是DSG？"],type:"diamond"},{x:70,y:1115,w:330,h:88,lines:["先关闭均衡"],sub:"失败→BALANCE_CONTROL",kind:"external"},
+ {x:500,y:1280,w:400,h:94,lines:["目标MosState = UNKNOWN"],sub:"HAL写寄存器并再次读回",kind:"external"},{x:500,y:1430,w:400,h:120,lines:["硬件控制成功？"],type:"diamond"},
+ {x:75,y:1620,w:430,h:110,lines:["成功"],sub:"更新ON/OFF · GlobalParam · 清UNKNOWN",kind:"safe"},{x:895,y:1600,w:430,h:130,lines:["失败"],sub:"RecordControlFailure → ForceSafeOff",kind:"danger"},{x:500,y:1790,w:400,h:82,lines:["UpdatePermission + CalculateLevel"],sub:"释放Mutex并返回"}
+],[
+ {d:"M700 107V145"},{d:"M900 205H1010",label:"否",lx:955,ly:190,kind:"danger"},{d:"M700 265V315",label:"是",lx:723,ly:292},{d:"M700 397V450"},{d:"M500 510H400",label:"否",lx:450,ly:495},{d:"M235 552V1240H540V1280"},{d:"M700 570V630",label:"是",lx:724,ly:603},{d:"M700 712V760"},{d:"M900 820H1010",label:"否",lx:955,ly:805,kind:"danger"},{d:"M700 880V930",label:"是",lx:724,ly:907},{d:"M900 990H1010",label:"否",lx:955,ly:975,kind:"danger"},{d:"M700 1050V1100",label:"是",lx:724,ly:1077},{d:"M500 1160H400",label:"是",lx:450,ly:1145},{d:"M235 1203V1240H600V1280"},{d:"M700 1220V1280",label:"否",lx:724,ly:1250},{d:"M700 1374V1430"},{d:"M500 1490 C340 1490 290 1540 290 1620",label:"是",lx:425,ly:1518},{d:"M900 1490 C1040 1490 1110 1540 1110 1600",label:"否",lx:975,ly:1518,kind:"danger"},{d:"M290 1730V1760H700V1790"},{d:"M1110 1730V1760H700V1790",kind:"danger"}
+]);
+
+draw("recovery",[
+ {x:500,y:25,w:500,h:86,lines:["BMS_FaultProcessRecovery()"],sub:"active = 当前ActiveFaults快照"},
+ {x:40,y:190,w:250,h:90,lines:["OV恢复"],sub:"所有电芯≤释放阈值"},{x:330,y:190,w:250,h:90,lines:["UV恢复"],sub:"所有电芯≥释放阈值"},{x:620,y:190,w:250,h:90,lines:["OCD恢复"],sub:"负载移除"},{x:910,y:190,w:250,h:90,lines:["SCD恢复"],sub:"人工请求+负载移除"},{x:1200,y:190,w:250,h:90,lines:["DEVICE恢复"],sub:"重新校验保护配置"},
+ {x:40,y:360,w:250,h:80,lines:["AllCellsAtOrBelow()"]},{x:330,y:360,w:250,h:80,lines:["AllCellsAtOrAbove()"]},{x:620,y:360,w:250,h:80,lines:["LoadRemoved()"]},{x:910,y:360,w:250,h:80,lines:["LoadRemoved()"]},{x:1200,y:360,w:250,h:80,lines:["VerifyProtectionConfig()"],kind:"external"},
+ {x:350,y:520,w:800,h:90,lines:["BMS_FaultReleaseElapsed(condition, timing, start)"],sub:"条件连续保持5秒；中断一次就重新计时"},
+ {x:350,y:690,w:800,h:90,lines:["BMS_FaultClearSysStatBit(mask)"],sub:"向SYS_STAT写1清除；失败→HandleCommResult",kind:"external"},
+ {x:100,y:880,w:360,h:100,lines:["OVRD_ALERT"],sub:"必须收到ClearRequest才尝试清除"},{x:570,y:860,w:360,h:120,lines:["通信恢复"],sub:"连续成功≥门限 · 双MOS为OFF · 再保持5秒"},{x:1040,y:880,w:360,h:100,lines:["人工清除历史锁存"],sub:"clearable = Request & ~Active"},
+ {x:190,y:1080,w:480,h:92,lines:["LatchedFaults &= ~clearable"],sub:"只清历史，不清活动故障"},{x:830,y:1080,w:480,h:92,lines:["ClearRequest &= ~clearable"],sub:"删除已处理请求"},
+ {x:500,y:1260,w:500,h:86,lines:["BMS_FaultUpdatePermission()"]},{x:500,y:1420,w:500,h:120,lines:["自动重新开启MOS？"],type:"diamond"},{x:100,y:1580,w:390,h:80,lines:["不会"],sub:"只恢复Allowed许可",kind:"safe"},{x:1010,y:1580,w:390,h:80,lines:["由Energy重新请求"],sub:"再次调用RequestMos",kind:"external"}
+],[
+ {d:"M750 111V145H165V190"},{d:"M750 111V145H455V190"},{d:"M750 111V145H745V190"},{d:"M750 111V145H1035V190"},{d:"M750 111V145H1325V190"},{d:"M165 280V360"},{d:"M455 280V360"},{d:"M745 280V360"},{d:"M1035 280V360"},{d:"M1325 280V360"},
+ {d:"M165 440V480H750V520"},{d:"M455 440V480H750V520"},{d:"M745 440V520"},{d:"M1035 440V480H750V520"},{d:"M1325 440V480H750V520"},{d:"M750 610V690"},{d:"M750 780V820H280V880"},{d:"M750 780V860"},{d:"M750 780V820H1220V880"},{d:"M280 980V1030H430V1080"},{d:"M1220 980V1030H1070V1080"},{d:"M430 1172V1210H750V1260"},{d:"M1070 1172V1210H750V1260"},{d:"M750 1346V1420"},{d:"M500 1480 C360 1480 295 1520 295 1580",label:"否",lx:420,ly:1510},{d:"M1000 1480 C1140 1480 1205 1520 1205 1580",label:"需要业务请求",lx:1115,ly:1510}
+]);
+
+draw("query",[
+ {x:480,y:25,w:440,h:86,lines:["外部模块调用Fault公开接口"]},
+ {x:60,y:190,w:300,h:82,lines:["BMS_FaultGetStatus()"]},{x:390,y:190,w:300,h:82,lines:["IsChargeAllowed()"]},{x:720,y:190,w:300,h:82,lines:["IsDischargeAllowed()"]},{x:1050,y:190,w:300,h:82,lines:["IsBalanceAllowed()"]},
+ {x:500,y:350,w:400,h:120,lines:["BMS_FaultMutex != NULL？"],type:"diamond"},{x:1000,y:365,w:330,h:90,lines:["锁未创建"],sub:"安全返回false / 不复制",kind:"danger"},{x:500,y:540,w:400,h:90,lines:["xSemaphoreTake(portMAX_DELAY)"],sub:"若其他任务持锁，则阻塞等待"},{x:500,y:700,w:400,h:90,lines:["读取Status成员或复制完整Status"]},{x:500,y:850,w:400,h:82,lines:["xSemaphoreGive()"],sub:"返回查询结果",kind:"safe"},
+ {x:80,y:1030,w:400,h:90,lines:["BMS_FaultRequestClear(mask)"]},{x:540,y:1030,w:400,h:90,lines:["ClearRequest |= mask"],sub:"只登记请求"},{x:1000,y:1030,w:330,h:90,lines:["ProcessRecovery()"],sub:"条件安全后处理",kind:"external"}
+],[
+ {d:"M700 111V150H210V190",kind:"dashed"},{d:"M700 111V150H540V190",kind:"dashed"},{d:"M700 111V150H870V190",kind:"dashed"},{d:"M700 111V150H1200V190",kind:"dashed"},{d:"M210 272V310H700V350"},{d:"M540 272V310H700V350"},{d:"M870 272V310H700V350"},{d:"M1200 272V310H700V350"},{d:"M900 410H1000",label:"否",lx:950,ly:395,kind:"danger"},{d:"M700 470V540",label:"是",lx:724,ly:512},{d:"M700 630V700"},{d:"M700 790V850"},{d:"M280 1075H540"},{d:"M940 1075H1000",kind:"dashed"}
+]);
+</script>
+</body>
+</html>
