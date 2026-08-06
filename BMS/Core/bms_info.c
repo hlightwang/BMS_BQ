@@ -4,18 +4,19 @@
 #include "dri_soft_i2c_bq769x0.h"
 #include "bms_analysis.h"
 #include "bms_energy.h"
+#include "bms_fault.h"
 
 extern BMS_AnalysisDataTypedef BMS_AnalysisData;
 extern BMS_EnergyDataTypedef   BMS_EnergyData;
-extern uint8_t Count;
+extern uint32_t Count;
 
 /*
- * UART upload frame format (34 bytes total, little-endian):
+ * UART upload frame format (61 bytes total, little-endian):
  *
- * [A5][5A][01][1B] [D0..D26] [CHK] [0D][0A]
- *  HDR1 HDR2 CMD   LEN       27B data  XOR  END
+ * [A5][5A][01][36] [D0..D53] [CHK] [0D][0A]
+ *  HDR1 HDR2 CMD   LEN       54B data  XOR  END
  *
- * Data area (27 bytes):
+ * Data area (54 bytes):
  *  Offset  Size  Field              Encoding
  *   0-1     2    Total voltage      uint16 x100, unit 0.01V
  *   2-16   15    Cell index/voltage 5 x (uint8 index + uint16 x1000)
@@ -25,8 +26,21 @@ extern uint8_t Count;
  *   22-23   2    Current            int16, unit 1mA (pos=chg, neg=dsg)
  *   24-25   2    Temperature        int16 x10, unit 0.1 degC
  *   26      1    SOC mode           0=OCV, 1=AH integration, 2=reserved
+ *   27-30   4    Active faults      uint32 bitmap
+ *   31-34   4    Latched faults     uint32 bitmap
+ *   35      1    Fault level        BMS_FaultLevelTypedef
+ *   36      1    AFE ready          0=not ready, 1=ready
+ *   37      1    Charge MOS state   0=off, 1=on, 2=unknown
+ *   38      1    Discharge MOS state 0=off, 1=on, 2=unknown
+ *   39      1    Permission flags   bit0=charge, bit1=discharge, bit2=balance
+ *   40      1    Last SYS_STAT      raw BQ76920 register value
+ *   41      1    Last comm result   BQ769X0_ResultTypedef
+ *   42-43   2    Comm fail count    uint16
+ *   44-45   2    Comm recover count uint16
+ *   46-49   4    Total I2C errors   uint32
+ *   50-53   4    Total CRC errors   uint32
  *
- * CHK = XOR of all 27 data bytes
+ * CHK = XOR of all 54 data bytes
  */
 
 #define BMS_FRAME_HEADER1   0xA5u
@@ -34,8 +48,8 @@ extern uint8_t Count;
 #define BMS_FRAME_CMD       0x01u
 #define BMS_FRAME_END1      0x0Du
 #define BMS_FRAME_END2      0x0Au
-#define BMS_DATA_LEN        27u
-#define BMS_FRAME_LEN       34u  /* 2+1+1+27+1+2 */
+#define BMS_DATA_LEN        54u
+#define BMS_FRAME_LEN       (BMS_DATA_LEN + 7u)
 
 void BMS_INFO_SendData(void)
 {
@@ -43,6 +57,8 @@ void BMS_INFO_SendData(void)
     uint8_t *d = &frame[4];  /* pointer to data area start */
     uint8_t  chk = 0;
     uint8_t  i;
+    uint8_t  permissionFlags = 0u;
+    BMS_FaultStatusTypedef faultStatus = {0};
 
     /* total voltage: uint16, x100, 0.01V */
     uint16_t totalVolt = (uint16_t)(BQ769_SampleData.BatteryVoltage * 100.0f);
@@ -60,7 +76,7 @@ void BMS_INFO_SendData(void)
     /* d[2..16] = 15 bytes */
 
     /* SOC: uint16 x100, 0.01% */
-    uint8_t socMode = (Count > 20u) ? 1u : 0u;
+    uint8_t socMode = (Count > 200u) ? 1u : 0u;
     float socPercent = (socMode == 0u) ? BMS_AnalysisData.SOCMin : BMS_AnalysisData.SOC0;
     if (socPercent < 0.0f)   socPercent = 0.0f;
     if (socPercent > 100.0f) socPercent = 100.0f;
@@ -92,7 +108,56 @@ void BMS_INFO_SendData(void)
     /* SOC mode */
     d[26] = socMode;
 
-    /* XOR checksum over 27 data bytes */
+    /* Fault status uses one mutex-protected snapshot for a coherent frame. */
+    BMS_FaultGetStatus(&faultStatus);
+
+    d[27] = (uint8_t)(faultStatus.ActiveFaults & 0xFFu);
+    d[28] = (uint8_t)((faultStatus.ActiveFaults >> 8u) & 0xFFu);
+    d[29] = (uint8_t)((faultStatus.ActiveFaults >> 16u) & 0xFFu);
+    d[30] = (uint8_t)((faultStatus.ActiveFaults >> 24u) & 0xFFu);
+
+    d[31] = (uint8_t)(faultStatus.LatchedFaults & 0xFFu);
+    d[32] = (uint8_t)((faultStatus.LatchedFaults >> 8u) & 0xFFu);
+    d[33] = (uint8_t)((faultStatus.LatchedFaults >> 16u) & 0xFFu);
+    d[34] = (uint8_t)((faultStatus.LatchedFaults >> 24u) & 0xFFu);
+
+    d[35] = (uint8_t)faultStatus.FaultLevel;
+    d[36] = faultStatus.AfeReady ? 1u : 0u;
+    d[37] = (uint8_t)faultStatus.ChargeMosState;
+    d[38] = (uint8_t)faultStatus.DischargeMosState;
+
+    if(faultStatus.ChargeAllowed)
+    {
+        permissionFlags |= (1u << 0);
+    }
+    if(faultStatus.DischargeAllowed)
+    {
+        permissionFlags |= (1u << 1);
+    }
+    if(faultStatus.BalanceAllowed)
+    {
+        permissionFlags |= (1u << 2);
+    }
+    d[39] = permissionFlags;
+    d[40] = faultStatus.LastSysStat;
+    d[41] = (uint8_t)faultStatus.LastCommResult;
+
+    d[42] = (uint8_t)(faultStatus.CommFailCount & 0xFFu);
+    d[43] = (uint8_t)(faultStatus.CommFailCount >> 8u);
+    d[44] = (uint8_t)(faultStatus.CommRecoverCount & 0xFFu);
+    d[45] = (uint8_t)(faultStatus.CommRecoverCount >> 8u);
+
+    d[46] = (uint8_t)(faultStatus.TotalI2cErrors & 0xFFu);
+    d[47] = (uint8_t)((faultStatus.TotalI2cErrors >> 8u) & 0xFFu);
+    d[48] = (uint8_t)((faultStatus.TotalI2cErrors >> 16u) & 0xFFu);
+    d[49] = (uint8_t)((faultStatus.TotalI2cErrors >> 24u) & 0xFFu);
+
+    d[50] = (uint8_t)(faultStatus.TotalCrcErrors & 0xFFu);
+    d[51] = (uint8_t)((faultStatus.TotalCrcErrors >> 8u) & 0xFFu);
+    d[52] = (uint8_t)((faultStatus.TotalCrcErrors >> 16u) & 0xFFu);
+    d[53] = (uint8_t)((faultStatus.TotalCrcErrors >> 24u) & 0xFFu);
+
+    /* XOR checksum over all data bytes */
     for (i = 0; i < BMS_DATA_LEN; i++)
     {
         chk ^= d[i];
@@ -103,9 +168,9 @@ void BMS_INFO_SendData(void)
     frame[1]  = BMS_FRAME_HEADER2;
     frame[2]  = BMS_FRAME_CMD;
     frame[3]  = BMS_DATA_LEN;
-    frame[31] = chk;
-    frame[32] = BMS_FRAME_END1;
-    frame[33] = BMS_FRAME_END2;
+    frame[4u + BMS_DATA_LEN] = chk;
+    frame[5u + BMS_DATA_LEN] = BMS_FRAME_END1;
+    frame[6u + BMS_DATA_LEN] = BMS_FRAME_END2;
 
     HAL_UART_Transmit(&huart1, frame, BMS_FRAME_LEN, 100);
 }

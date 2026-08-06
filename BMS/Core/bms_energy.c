@@ -115,6 +115,8 @@ static void BMS_EnergyModeManage(void)
 {
     BMS_FaultCommandResultTypedef result = BMS_FAULT_CMD_OK;
     BQ769X0_ResultTypedef balanceResult;
+    BMS_FaultStatusTypedef faultStatus = {0};
+    BMS_FaultBitmapTypedef clearableFaults;
 
     if(ReceiveUartFlag != 0) //收到控制指令
     {
@@ -284,6 +286,31 @@ static void BMS_EnergyModeManage(void)
                 {
                     BMS_ERROR("关闭均衡失败，错误码: %d", (int)balanceResult);
                     BMS_FaultReportBalanceFailure(balanceResult);
+                }
+                ReceiveUartFlag = 0;
+                break;
+            case 7: //人工请求清除SCD
+                BMS_FaultRequestClear(BMS_FAULT_AFE_SCD);
+                ReceiveUartFlag = 0;
+                BMS_INFO("已提交SCD清除请求");
+                break;
+            case 8: //人工请求清除OVRD_ALERT
+                BMS_FaultRequestClear(BMS_FAULT_AFE_OVRD_ALERT);
+                ReceiveUartFlag = 0;
+                BMS_INFO("已提交OVRD_ALERT清除请求");
+                break;
+            case 9: //清除已经不活动的历史锁存故障
+                BMS_FaultGetStatus(&faultStatus);
+                clearableFaults = faultStatus.LatchedFaults &
+                                  ~faultStatus.ActiveFaults;
+                if(clearableFaults != BMS_FAULT_NONE)
+                {
+                    BMS_FaultRequestClear(clearableFaults);
+                    BMS_INFO("已提交历史故障清除请求");
+                }
+                else
+                {
+                    BMS_INFO("当前没有可清除的历史故障");
                 }
                 ReceiveUartFlag = 0;
                 break;

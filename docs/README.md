@@ -16,6 +16,8 @@
 ### 通信与控制
 
 - [通讯与充放电控制链路阶段总结](../MDK-ARM/docs/2026-07-27_BMS-V3.1通讯与充放电控制链路阶段总结.md)：I2C、CRC、MOS控制及读回验证链路。
+- [BMS串口通信协议](communication/BMS串口通信协议.md)：61字节状态上传帧、故障字段、故障位图、控制指令和新旧帧兼容规则。
+- [BMS串口上位机V2](../tools/BMS串口上位机/BMS上位机V2.html)：Web Serial实时监控、控制和Fault故障诊断界面。
 
 ### SOC与数据分析
 
@@ -30,6 +32,7 @@
 
 - [BMS V3.1升级计划](roadmap/bms-v3.1-upgrade-plan.md)：开发阶段、优先级和待办事项。
 - [BMS V3.1测试计划](test/bms-v3.1-test-plan.md)：功能验证和故障注入测试。
+- [Fault故障保护专项测试计划](test/2026-08-06_BMS-V3.1故障保护专项测试计划.md)：OV、UV、OCD、SCD、通信、MOS与均衡控制故障的测试方法、预期结果和记录模板；当前均为待测。
 - [版本变更记录](../CHANGELOG.md)：已经进入版本历史的修改。
 
 ## 目录结构

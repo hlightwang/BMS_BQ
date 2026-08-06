@@ -3,12 +3,15 @@
 static uint8_t rx_byte;          // 串口接收单字节缓存
 extern BMS_GlobalParamTypedef BMS_GlobalParam;
 
-//1开启充电
-//2关闭充电
-//3开启放电
-//4关闭放电
+//1开启放电
+//2关闭放电
+//3开启充电
+//4关闭充电
 //5开启均衡
 //6关闭均衡
+//7请求清除SCD
+//8请求清除OVRD_ALERT
+//9清除已经恢复的历史故障
 extern volatile uint8_t ReceiveUartFlag; //串口接收标志位，1执行对应动作，执行后置0
 /**
  * @brief  初始化BMS串口通信接收中断
@@ -60,6 +63,15 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
                 break;
             case '6':
                 ReceiveUartFlag = 6;
+                break;
+            case '7':
+                ReceiveUartFlag = 7;
+                break;
+            case '8':
+                ReceiveUartFlag = 8;
+                break;
+            case '9':
+                ReceiveUartFlag = 9;
                 break;
             default:
                 break;
