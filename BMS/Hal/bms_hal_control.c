@@ -1,7 +1,7 @@
 #include "bms_hal_control.h"
 
 /**
- * @brief BMS鍞ら啋鑺墖
+ * @brief BMS唤醒芯片
  *
  */
 void BMS_Hal_ControlWakeUp(void)
@@ -10,7 +10,7 @@ void BMS_Hal_ControlWakeUp(void)
 }
 
 /**
- * @brief BMS杩涘叆浼戠湢
+ * @brief BMS进入休眠
  *
  */
 void BMS_Hal_ControlSleep(void)
@@ -18,29 +18,41 @@ void BMS_Hal_ControlSleep(void)
     BQ769x0_EnterShipMode();
 }
 /**
- * @brief 鏀剧數鍥炶矾鎺у埗
- * @note  BMS_STATE_ENABLE 浣胯兘鏀剧數
- * @note  BMS_STATE_DISABLE 鍏抽棴鏀剧數
+ * @brief 放电回路控制
+ * @note  BMS_STATE_ENABLE 使能放电
+ * @note  BMS_STATE_DISABLE 关闭放电
  */
-void BMS_Hal_ControlDischarge(BMS_StateTypedef state)
+BQ769X0_ResultTypedef BMS_Hal_ControlDischarge(BMS_StateTypedef state)
 {
-    BQ769x0_Control_CHG_DSG(DSG_CONTROL,(BQ769X0_StateTypedef)state);
+    return BQ769x0_Control_CHG_DSG(DSG_CONTROL,(BQ769X0_StateTypedef)state);
 }
 
 /**
- * @brief 鍏呯數鍥炶矾鎺у埗
- * @note  BMS_STATE_ENABLE 浣胯兘鍏呯數
- * @note  BMS_STATE_DISABLE 鍏抽棴鍏呯數
+ * @brief 充电回路控制
+ * @note  BMS_STATE_ENABLE 使能充电
+ * @note  BMS_STATE_DISABLE 关闭充电
  */
-void BMS_Hal_ControlCharge(BMS_StateTypedef state)
+BQ769X0_ResultTypedef BMS_Hal_ControlCharge(BMS_StateTypedef state)
 {
-    BQ769x0_Control_CHG_DSG(CHG_CONTROL,(BQ769X0_StateTypedef)state);
+    return BQ769x0_Control_CHG_DSG(CHG_CONTROL,(BQ769X0_StateTypedef)state);
 }
 
 /**
- * @brief 鍗曚綋鐢佃姱鍧囪　鎺у埗
+ * @brief Force both charge and discharge MOS off.
  */
-void BMS_Hal_ControlCellBalance(BQ769X0_CellIndexTypedef cellIndex,BMS_StateTypedef state)
+BQ769X0_ResultTypedef BMS_Hal_ForceBothMosOff(void)
 {
-    BQ769x0_CellBalanceControl((BQ769X0_CellIndexTypedef)cellIndex,(BQ769X0_StateTypedef)state);
+    return BQ769x0_ForceBothMosOff();
+}
+
+/**
+ * @brief 单体电芯均衡控制
+ */
+BQ769X0_ResultTypedef BMS_Hal_ControlCellBalance(
+    BQ769X0_CellIndexTypedef cellIndex,
+    BMS_StateTypedef state)
+{
+    return BQ769x0_CellBalanceControl(
+        (BQ769X0_CellIndexTypedef)cellIndex,
+        (BQ769X0_StateTypedef)state);
 }

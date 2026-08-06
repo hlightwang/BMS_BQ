@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BMS Fault 模块全部函数调用流程图</title>
+<style>
+  :root {
+    --page: #f1eadc;
+    --paper: rgba(255, 249, 234, .88);
+    --paper2: rgba(255, 253, 246, .76);
+    --ink: #17140f;
+    --muted: #625b50;
+    --line: rgba(73, 63, 49, .32);
+    --grid: rgba(74, 65, 53, .055);
+    --orange: #bd5d18;
+    --orange-soft: #f1d7b5;
+    --teal: #123943;
+    --teal-soft: #dce9e5;
+    --blue: #315e7a;
+    --green: #2f6655;
+    --red: #973f31;
+    --violet: #655084;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    font-family: "Times New Roman", "SimSun", "宋体", serif;
+    font-size: 20px;
+    line-height: 1.82;
+    background-color: var(--page);
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+      repeating-linear-gradient(0deg, rgba(255,255,255,.12) 0, rgba(255,255,255,.12) 1px, transparent 1px, transparent 9px);
+    background-size: 34px 34px, 34px 34px, 100% 9px;
+  }
+
+  a { color: inherit; text-decoration: none; }
+  code, pre, .mono, .fn { font-family: "Times New Roman", "SimSun", "宋体", serif; }
+
+  .wrap {
+    width: min(1580px, calc(100vw - 56px));
+    margin: 0 auto;
+    padding: 32px 0 90px;
+  }
+
+  .masthead {
+    padding: 22px 0 36px;
+    border-top: 3px solid var(--ink);
+    border-bottom: 1px solid var(--ink);
+  }
+
+  .ribbon {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    color: var(--muted);
+    font-size: 16px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 10px;
+  }
+
+  .kicker { margin-top: 28px; color: var(--orange); font-size: 21px; }
+  h1 {
+    margin: 4px 0 16px;
+    font-size: clamp(48px, 6.5vw, 96px);
+    line-height: 1.03;
+    font-weight: 400;
+  }
+  .subtitle { max-width: 1200px; color: var(--muted); font-size: 24px; }
+  .path { color: var(--teal); word-break: break-all; }
+
+  .toc {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 14px 0;
+    background: rgba(241,234,220,.9);
+    backdrop-filter: blur(9px);
+    border-bottom: 1px solid var(--line);
+  }
+  .toc a {
+    padding: 4px 11px;
+    border: 1px solid rgba(23,20,15,.38);
+    background: rgba(255,250,238,.74);
+    font-size: 16px;
+  }
+
+  section {
+    display: grid;
+    grid-template-columns: 116px minmax(0, 1fr);
+    gap: 34px;
+    padding: 54px 0 62px;
+    border-bottom: 1px solid rgba(23,20,15,.32);
+  }
+  .num { font-size: 78px; line-height: .9; color: var(--orange); }
+  h2 { margin: 0 0 18px; font-size: 44px; line-height: 1.22; font-weight: 400; }
+  h3 { margin: 34px 0 12px; color: var(--teal); font-size: 29px; }
+  p { margin: 0 0 17px; }
+  .lead { font-size: 23px; max-width: 1220px; }
+
+  .paper {
+    margin: 22px 0;
+    padding: 24px 28px;
+    background: var(--paper);
+    border: 1px solid rgba(23,20,15,.45);
+    box-shadow: 10px 10px 0 rgba(117,82,38,.055);
+  }
+  .note {
+    margin: 22px 0;
+    padding: 18px 24px;
+    border-left: 5px solid var(--orange);
+    background: rgba(242,220,183,.67);
+    color: #713a10;
+    font-size: 21px;
+  }
+  .note.teal {
+    border-left-color: var(--teal);
+    background: rgba(220,233,229,.78);
+    color: #18363d;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 18px;
+    margin: 18px 0;
+    color: var(--muted);
+    font-size: 16px;
+  }
+  .legend span::before {
+    content: "";
+    display: inline-block;
+    width: 22px;
+    height: 11px;
+    margin-right: 7px;
+    border: 1px solid rgba(23,20,15,.35);
+    vertical-align: -1px;
+    background: var(--paper2);
+  }
+  .legend .entry::before { background: var(--teal-soft); }
+  .legend .core::before { background: var(--orange-soft); }
+  .legend .helper::before { background: #e7e0ee; }
+  .legend .external::before { background: #dce7ef; }
+  .legend .danger::before { background: #efd8d2; }
+
+  .chart {
+    width: 100%;
+    overflow-x: auto;
+    margin: 24px 0 30px;
+    padding: 22px;
+    background: rgba(255,252,244,.7);
+    border: 1px solid rgba(23,20,15,.38);
+  }
+  .chart svg { display: block; min-width: 1100px; width: 100%; height: auto; }
+  svg text { font-family: "Times New Roman", "SimSun", "宋体", serif; fill: var(--ink); }
+  svg .node { fill: #fffaf0; stroke: #5f574b; stroke-width: 1.5; rx: 12; }
+  svg .entry-node { fill: #dce9e5; stroke: #265360; }
+  svg .core-node { fill: #f2d8b8; stroke: #9b541d; }
+  svg .helper-node { fill: #e9e1ef; stroke: #655084; }
+  svg .external-node { fill: #dce8f0; stroke: #315e7a; }
+  svg .danger-node { fill: #efd8d2; stroke: #973f31; }
+  svg .success-node { fill: #deebdf; stroke: #2f6655; }
+  svg .decision { fill: #fff3cf; stroke: #8c6b20; stroke-width: 1.5; }
+  svg .line { fill: none; stroke: #554d42; stroke-width: 1.8; marker-end: url(#arrow); }
+  svg .line-dashed { fill: none; stroke: #766c5f; stroke-width: 1.6; stroke-dasharray: 7 6; marker-end: url(#arrow); }
+  svg .line-danger { fill: none; stroke: #973f31; stroke-width: 2; marker-end: url(#arrowRed); }
+  svg .label { font-size: 16px; fill: #625b50; }
+  svg .title { font-size: 20px; font-weight: 700; }
+  svg .small { font-size: 15px; fill: #5d554a; }
+
+  .function-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0,1fr));
+    gap: 14px;
+    margin: 22px 0;
+  }
+  .function-card {
+    min-height: 150px;
+    padding: 17px 18px;
+    background: rgba(255,251,241,.74);
+    border: 1px solid rgba(23,20,15,.35);
+  }
+  .function-card b { display: block; color: var(--teal); font-size: 20px; }
+  .function-card small { color: var(--muted); font-size: 15px; }
+  .function-card p { margin: 8px 0 0; font-size: 17px; line-height: 1.55; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 22px 0;
+    background: rgba(255,251,242,.68);
+  }
+  th, td {
+    padding: 12px 14px;
+    border: 1px solid rgba(23,20,15,.25);
+    text-align: left;
+    vertical-align: top;
+    line-height: 1.55;
+  }
+  th { color: var(--teal); background: rgba(220,233,229,.58); }
+  td:first-child { color: #8e4715; white-space: nowrap; }
+  .tag {
+    display: inline-block;
+    margin: 0 5px 5px 0;
+    padding: 1px 7px;
+    border: 1px solid rgba(23,20,15,.36);
+    font-size: 14px;
+    line-height: 1.55;
+  }
+
+  .risk {
+    display: grid;
+    grid-template-columns: 70px minmax(0,1fr);
+    gap: 20px;
+    padding: 20px 0;
+    border-top: 1px solid rgba(23,20,15,.22);
+  }
+  .risk:last-child { border-bottom: 1px solid rgba(23,20,15,.22); }
+  .risk .rank { color: var(--orange); font-size: 40px; line-height: 1; }
+
+  .footer {
+    padding-top: 34px;
+    border-top: 3px solid var(--ink);
+    color: var(--muted);
+    font-size: 16px;
+  }
+
+  @media (max-width: 980px) {
+    body { font-size: 18px; }
+    .wrap { width: min(100vw - 24px, 960px); }
+    section { grid-template-columns: 1fr; gap: 12px; }
+    .num { font-size: 56px; }
+    .function-grid { grid-template-columns: 1fr; }
+    .ribbon { flex-direction: column; }
+    .toc { position: static; }
+    td:first-child { white-space: normal; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="masthead">
+    <div class="ribbon">
+      <span>BMS Source Flow Review</span>
+      <span>STM32F1 · BQ76920 · FreeRTOS · ARMCC 5.06</span>
+      <span>feature/fault-manager</span>
+    </div>
+    <div class="kicker">故障管理模块 · 全部函数调用关系</div>
+    <h1>Fault 模块<br>完整流程图</h1>
+    <p class="subtitle">
+      依据当前磁盘中的 <span class="path">BMS/Core/bms_fault.c</span> 与
+      <span class="path">BMS/Core/bms_fault.h</span> 绘制。覆盖初始化、100 ms轮询、
+      通信故障、MOS状态同步、保护动作、恢复流程、正常MOS请求及公开查询接口。
+    </p>
+  </header>
+
+  <nav class="toc">
+    <a href="#overview">01 总览</a>
+    <a href="#startup">02 上电初始化</a>
+    <a href="#poll">03 周期轮询</a>
+    <a href="#comm">04 通信故障</a>
+    <a href="#protect">05 保护动作</a>
+    <a href="#mos">06 MOS请求</a>
+    <a href="#recovery">07 故障恢复</a>
+    <a href="#apis">08 对外接口</a>
+    <a href="#index">09 调用索引</a>
+    <a href="#risk">10 风险清单</a>
+    <a href="#route">11 建议路线</a>
+  </nav>
+
+  <section id="overview">
+    <div class="num">01</div>
+    <div>
+      <h2>先看全局：Fault 模块有四个入口</h2>
+      <p class="lead">
+        整个模块不是只有 <span class="fn">BMS_FaultPoll()</span> 一条路。
+        它同时接收上电初始化、Fault任务轮询、Energy层MOS请求和上层查询/清除请求。
+        四条入口最终都围绕同一个 <span class="fn">BMS_FaultContext</span> 工作。
+      </p>
+      <div class="legend">
+        <span class="entry">公开入口</span>
+        <span class="core">Fault核心函数</span>
+        <span class="helper">内部辅助函数</span>
+        <span class="external">外部模块/驱动</span>
+        <span class="danger">失败与安全回滚</span>
+      </div>
+      <div class="chart">
+        <svg viewBox="0 0 1380 650" role="img" aria-label="Fault模块总体调用关系">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#554d42"/></marker>
+            <marker id="arrowRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#973f31"/></marker>
+          </defs>
+
+          <rect x="25" y="60" width="250" height="86" class="external-node" rx="12"/>
+          <text x="150" y="94" text-anchor="middle" class="title">Application</text>
+          <text x="150" y="121" text-anchor="middle" class="small">启动与任务创建</text>
+
+          <rect x="25" y="200" width="250" height="86" class="external-node" rx="12"/>
+          <text x="150" y="234" text-anchor="middle" class="title">Monitor任务</text>
+          <text x="150" y="261" text-anchor="middle" class="small">AFE初始化结果</text>
+
+          <rect x="25" y="340" width="250" height="86" class="external-node" rx="12"/>
+          <text x="150" y="374" text-anchor="middle" class="title">Energy任务</text>
+          <text x="150" y="401" text-anchor="middle" class="small">充电 / 放电 / 均衡请求</text>
+
+          <rect x="25" y="480" width="250" height="86" class="external-node" rx="12"/>
+          <text x="150" y="514" text-anchor="middle" class="title">上位机 / UI / 调试</text>
+          <text x="150" y="541" text-anchor="middle" class="small">状态查询与人工清除</text>
+
+          <rect x="410" y="40" width="285" height="82" class="entry-node" rx="12"/>
+          <text x="552" y="75" text-anchor="middle" class="title">BMS_FaultInit()</text>
+          <text x="552" y="101" text-anchor="middle" class="small">初始化上下文与Mutex</text>
+
+          <rect x="410" y="170" width="285" height="82" class="entry-node" rx="12"/>
+          <text x="552" y="205" text-anchor="middle" class="title">BMS_FaultSetAfeReady()</text>
+          <text x="552" y="231" text-anchor="middle" class="small">同步AFE初始化结果</text>
+
+          <rect x="410" y="300" width="285" height="82" class="entry-node" rx="12"/>
+          <text x="552" y="335" text-anchor="middle" class="title">BMS_FaultTaskEntry()</text>
+          <text x="552" y="361" text-anchor="middle" class="small">每100 ms调用Poll</text>
+
+          <rect x="410" y="430" width="285" height="82" class="entry-node" rx="12"/>
+          <text x="552" y="465" text-anchor="middle" class="title">BMS_FaultRequestMos()</text>
+          <text x="552" y="491" text-anchor="middle" class="small">正常MOS控制入口</text>
+
+          <rect x="410" y="550" width="285" height="70" class="entry-node" rx="12"/>
+          <text x="552" y="581" text-anchor="middle" class="title">查询 / 清除接口</text>
+          <text x="552" y="605" text-anchor="middle" class="small">Get / IsAllowed / RequestClear</text>
+
+          <rect x="820" y="235" width="310" height="116" class="core-node" rx="12"/>
+          <text x="975" y="273" text-anchor="middle" class="title">BMS_FaultContext</text>
+          <text x="975" y="302" text-anchor="middle" class="small">Status · ClearRequest</text>
+          <text x="975" y="327" text-anchor="middle" class="small">恢复计时 · PendingCommFaults</text>
+
+          <rect x="1180" y="245" width="170" height="96" class="helper-node" rx="12"/>
+          <text x="1265" y="281" text-anchor="middle" class="title">Fault Mutex</text>
+          <text x="1265" y="307" text-anchor="middle" class="small">串行保护</text>
+          <text x="1265" y="329" text-anchor="middle" class="small">状态与寄存器操作</text>
+
+          <path d="M275 103H410" class="line"/>
+          <path d="M275 243H410" class="line"/>
+          <path d="M275 383H340V341H410" class="line"/>
+          <path d="M275 383H340V471H410" class="line"/>
+          <path d="M275 523H410" class="line"/>
+
+          <path d="M695 81H760V260H820" class="line"/>
+          <path d="M695 211H780V275H820" class="line"/>
+          <path d="M695 341H820" class="line"/>
+          <path d="M695 471H780V315H820" class="line"/>
+          <path d="M695 585H760V335H820" class="line"/>
+          <path d="M1130 293H1180" class="line-dashed"/>
+        </svg>
+      </div>
+      <div class="note teal">
+        核心理解：<b>公开接口决定“谁可以进入”</b>，Mutex保证“一次只有一条路径修改上下文”，
+        <span class="fn">BMS_FaultPoll()</span>负责周期闭环，
+        <span class="fn">BMS_FaultRequestMos()</span>负责业务侧即时控制。
+      </div>
+    </div>
+  </section>
+
+  <section id="startup">
+    <div class="num">02</div>
+    <div>
+      <h2>上电初始化调用顺序</h2>
+      <p class="lead">
+        上电时先建立“默认不可信、默认禁止”的Fault状态，再由Monitor完成BQ初始化验证。
+        即便Fault任务先获得调度，也只会执行安全关断，不会误开放MOS。
+      </p>
+      <div class="chart">
+        <svg viewBox="0 0 1400 560" role="img" aria-label="Fault模块上电初始化流程">
+          <defs>
+            <marker id="arrow2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#554d42"/></marker>
+          </defs>
+          <style>.a2{fill:none;stroke:#554d42;stroke-width:1.8;marker-end:url(#arrow2)}</style>
+
+          <rect x="35" y="62" width="235" height="82" class="external-node" rx="12"/>
+          <text x="152" y="95" text-anchor="middle" class="title">Application.c</text>
+          <text x="152" y="121" text-anchor="middle" class="small">系统启动</text>
+
+          <rect x="335" y="52" width="290" height="102" class="entry-node" rx="12"/>
+          <text x="480" y="88" text-anchor="middle" class="title">BMS_FaultInit()</text>
+          <text x="480" y="116" text-anchor="middle" class="small">Context清零、INIT故障、MOS未知</text>
+          <text x="480" y="139" text-anchor="middle" class="small">首次创建Mutex，重复调用保留旧句柄</text>
+
+          <rect x="715" y="42" width="305" height="122" class="external-node" rx="12"/>
+          <text x="867" y="77" text-anchor="middle" class="title">xTaskCreate()</text>
+          <text x="867" y="104" text-anchor="middle" class="small">Monitor任务</text>
+          <text x="867" y="128" text-anchor="middle" class="small">Fault任务 → BMS_FaultTaskEntry()</text>
+          <text x="867" y="151" text-anchor="middle" class="small">Energy等其他任务</text>
+
+          <rect x="1055" y="52" width="300" height="102" class="core-node" rx="12"/>
+          <text x="1205" y="88" text-anchor="middle" class="title">BMS_FaultTaskEntry()</text>
+          <text x="1205" y="116" text-anchor="middle" class="small">while(1) → BMS_FaultPoll()</text>
+          <text x="1205" y="139" text-anchor="middle" class="small">vTaskDelayUntil(100 ms)</text>
+
+          <path d="M270 103H335" class="a2"/>
+          <path d="M625 103H715" class="a2"/>
+          <path d="M1020 103H1055" class="a2"/>
+
+          <rect x="45" y="290" width="270" height="92" class="external-node" rx="12"/>
+          <text x="180" y="325" text-anchor="middle" class="title">Monitor初始化BQ</text>
+          <text x="180" y="351" text-anchor="middle" class="small">保护参数写入与初始化</text>
+
+          <rect x="360" y="270" width="285" height="132" class="external-node" rx="12"/>
+          <text x="502" y="305" text-anchor="middle" class="title">初始化验证链</text>
+          <text x="502" y="335" text-anchor="middle" class="small">VerifyProtectionConfig()</text>
+          <text x="502" y="360" text-anchor="middle" class="small">成功 → ForceBothMosOff()</text>
+          <text x="502" y="385" text-anchor="middle" class="small">写入并再次读回确认</text>
+
+          <polygon points="735,270 870,336 735,402 600,336" class="decision"/>
+          <text x="735" y="328" text-anchor="middle" class="title">initResult</text>
+          <text x="735" y="354" text-anchor="middle" class="small">是否 BQ_RESULT_OK？</text>
+
+          <rect x="920" y="244" width="340" height="120" class="success-node" rx="12"/>
+          <text x="1090" y="279" text-anchor="middle" class="title">BMS_FaultSetAfeReady(OK)</text>
+          <text x="1090" y="307" text-anchor="middle" class="small">AfeReady=true，清INIT</text>
+          <text x="1090" y="332" text-anchor="middle" class="small">双MOS状态=OFF，全局状态=DISABLE</text>
+          <text x="1090" y="355" text-anchor="middle" class="small">更新权限与故障等级</text>
+
+          <rect x="920" y="410" width="340" height="102" class="danger-node" rx="12"/>
+          <text x="1090" y="445" text-anchor="middle" class="title">BMS_FaultSetAfeReady(失败)</text>
+          <text x="1090" y="474" text-anchor="middle" class="small">AfeReady=false，保持/置位INIT</text>
+          <text x="1090" y="498" text-anchor="middle" class="small">充放电与均衡继续禁止</text>
+
+          <path d="M315 336H360" class="a2"/>
+          <path d="M645 336H600" class="a2"/>
+          <path d="M870 318H920" class="a2"/>
+          <text x="884" y="304" class="label">成功</text>
+          <path d="M820 376V461H920" class="a2"/>
+          <text x="835" y="407" class="label">失败</text>
+        </svg>
+      </div>
+      <table>
+        <thead><tr><th>阶段</th><th>调用函数</th><th>形成的状态</th><th>源码位置</th></tr></thead>
+        <tbody>
+          <tr><td>Fault初始化</td><td><span class="fn">BMS_FaultInit()</span></td><td>INIT活动/锁存、CRITICAL、MOS未知、三项许可为false</td><td>bms_fault.c:126</td></tr>
+          <tr><td>任务创建</td><td><span class="fn">xTaskCreate(BMS_FaultTaskEntry)</span></td><td>建立100 ms周期任务</td><td>Application.c:65</td></tr>
+          <tr><td>AFE结果同步</td><td><span class="fn">BMS_FaultSetAfeReady()</span></td><td>根据初始化结果清除或保持INIT，并计算权限和等级</td><td>bms_monitor.c:51；bms_fault.c:190</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="poll">
+    <div class="num">03</div>
+    <div>
+      <h2>100 ms轮询：模块的主闭环</h2>
+      <p class="lead">
+        <span class="fn">BMS_FaultPoll()</span>在一次持锁区间内完成“读取真实寄存器 → 更新故障图 →
+        同步MOS状态 → 计算权限 → 执行保护 → 判断恢复 → 计算等级”。这是Fault模块最重要的主链。
+      </p>
+      <div class="chart">
+        <svg viewBox="0 0 1450 1230" role="img" aria-label="BMS_FaultPoll完整流程">
+          <defs>
+            <marker id="arrow3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#554d42"/></marker>
+            <marker id="arrow3r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#973f31"/></marker>
+          </defs>
+          <style>.a3{fill:none;stroke:#554d42;stroke-width:1.8;marker-end:url(#arrow3)}.r3{fill:none;stroke:#973f31;stroke-width:2;marker-end:url(#arrow3r)}</style>
+
+          <rect x="485" y="25" width="460" height="74" class="entry-node" rx="12"/>
+          <text x="715" y="57" text-anchor="middle" class="title">BMS_FaultTaskEntry()</text>
+          <text x="715" y="82" text-anchor="middle" class="small">每100 ms调用 BMS_FaultPoll()</text>
+
+          <rect x="485" y="130" width="460" height="72" class="core-node" rx="12"/>
+          <text x="715" y="161" text-anchor="middle" class="title">BMS_FaultPoll()</text>
+          <text x="715" y="185" text-anchor="middle" class="small">检查Mutex并获取整轮锁</text>
+
+          <polygon points="715,235 875,300 715,365 555,300" class="decision"/>
+          <text x="715" y="291" text-anchor="middle" class="title">AfeReady？</text>
+          <text x="715" y="317" text-anchor="middle" class="small">AFE是否已经可信初始化</text>
+
+          <rect x="1005" y="254" width="350" height="92" class="danger-node" rx="12"/>
+          <text x="1180" y="288" text-anchor="middle" class="title">BMS_FaultForceSafeOff()</text>
+          <text x="1180" y="315" text-anchor="middle" class="small">强制双MOS关闭 → 解锁 → 返回</text>
+          <text x="1180" y="338" text-anchor="middle" class="small">下一周期继续尝试</text>
+
+          <rect x="485" y="402" width="460" height="78" class="external-node" rx="12"/>
+          <text x="715" y="434" text-anchor="middle" class="title">BQ769x0_ReadSysStat()</text>
+          <text x="715" y="459" text-anchor="middle" class="small">读取AFE故障原始位</text>
+
+          <polygon points="715,513 855,568 715,623 575,568" class="decision"/>
+          <text x="715" y="560" text-anchor="middle" class="title">读取成功？</text>
+          <text x="715" y="586" text-anchor="middle" class="small">statResult == OK</text>
+
+          <rect x="1005" y="520" width="350" height="98" class="danger-node" rx="12"/>
+          <text x="1180" y="553" text-anchor="middle" class="title">失败快速分支</text>
+          <text x="1180" y="580" text-anchor="middle" class="small">HandleCommResult → UpdatePermission</text>
+          <text x="1180" y="604" text-anchor="middle" class="small">CalculateLevel → 解锁 → 返回</text>
+
+          <rect x="485" y="660" width="460" height="78" class="external-node" rx="12"/>
+          <text x="715" y="692" text-anchor="middle" class="title">BQ769x0_ReadSysCtrl2()</text>
+          <text x="715" y="717" text-anchor="middle" class="small">读取CHG/DSG真实控制位</text>
+
+          <polygon points="715,770 855,825 715,880 575,825" class="decision"/>
+          <text x="715" y="817" text-anchor="middle" class="title">读取成功？</text>
+          <text x="715" y="843" text-anchor="middle" class="small">ctrlResult == OK</text>
+
+          <rect x="75" y="925" width="255" height="92" class="helper-node" rx="12"/>
+          <text x="202" y="958" text-anchor="middle" class="title">HandleCommResult(OK)</text>
+          <text x="202" y="984" text-anchor="middle" class="small">完整成功一次</text>
+          <text x="202" y="1007" text-anchor="middle" class="small">失败计数清零，恢复计数+1</text>
+
+          <rect x="365" y="925" width="245" height="92" class="helper-node" rx="12"/>
+          <text x="487" y="958" text-anchor="middle" class="title">ParseSysStat()</text>
+          <text x="487" y="984" text-anchor="middle" class="small">SYS_STAT → 32位故障图</text>
+          <text x="487" y="1007" text-anchor="middle" class="small">更新Active与Latched</text>
+
+          <rect x="645" y="925" width="245" height="92" class="helper-node" rx="12"/>
+          <text x="767" y="958" text-anchor="middle" class="title">UpdateMosState()</text>
+          <text x="767" y="984" text-anchor="middle" class="small">SYS_CTRL2 → MOS三态</text>
+          <text x="767" y="1007" text-anchor="middle" class="small">同步BMS_GlobalParam</text>
+
+          <rect x="925" y="925" width="215" height="92" class="helper-node" rx="12"/>
+          <text x="1032" y="958" text-anchor="middle" class="title">UpdatePermission()</text>
+          <text x="1032" y="984" text-anchor="middle" class="small">计算三项许可</text>
+
+          <rect x="1175" y="925" width="215" height="92" class="helper-node" rx="12"/>
+          <text x="1282" y="958" text-anchor="middle" class="title">BuildAction()</text>
+          <text x="1282" y="984" text-anchor="middle" class="small">故障图 → 保护动作</text>
+
+          <rect x="235" y="1070" width="265" height="92" class="core-node" rx="12"/>
+          <text x="367" y="1103" text-anchor="middle" class="title">ApplyProtection()</text>
+          <text x="367" y="1130" text-anchor="middle" class="small">关均衡、关CHG、关DSG</text>
+
+          <rect x="595" y="1070" width="265" height="92" class="core-node" rx="12"/>
+          <text x="727" y="1103" text-anchor="middle" class="title">ProcessRecovery()</text>
+          <text x="727" y="1130" text-anchor="middle" class="small">检查恢复条件与清除请求</text>
+
+          <rect x="955" y="1070" width="295" height="92" class="helper-node" rx="12"/>
+          <text x="1102" y="1103" text-anchor="middle" class="title">CalculateLevel()</text>
+          <text x="1102" y="1130" text-anchor="middle" class="small">使用处理后的最新ActiveFaults</text>
+
+          <path d="M715 99V130" class="a3"/>
+          <path d="M715 202V235" class="a3"/>
+          <path d="M875 300H1005" class="r3"/>
+          <text x="916" y="287" class="label">否</text>
+          <path d="M715 365V402" class="a3"/>
+          <text x="733" y="388" class="label">是</text>
+          <path d="M715 480V513" class="a3"/>
+          <path d="M855 568H1005" class="r3"/>
+          <text x="920" y="553" class="label">否</text>
+          <path d="M715 623V660" class="a3"/>
+          <text x="733" y="646" class="label">是</text>
+          <path d="M715 738V770" class="a3"/>
+          <path d="M855 825H930V569H1005" class="r3"/>
+          <text x="873" y="810" class="label">否</text>
+          <path d="M715 880V900H202V925" class="a3"/>
+          <text x="733" y="905" class="label">是</text>
+          <path d="M330 971H365" class="a3"/>
+          <path d="M610 971H645" class="a3"/>
+          <path d="M890 971H925" class="a3"/>
+          <path d="M1140 971H1175" class="a3"/>
+          <path d="M1282 1017V1040H367V1070" class="a3"/>
+          <path d="M500 1116H595" class="a3"/>
+          <path d="M860 1116H955" class="a3"/>
+        </svg>
+      </div>
+      <div class="note">
+        两次读取必须都成功，才调用 <span class="fn">BMS_FaultHandleCommResult(BQ_RESULT_OK)</span>。
+        因此这里统计的是“一轮关键通信完整成功”，不是任意一次I²C操作成功。
+      </div>
+    </div>
+  </section>
+
+  <section id="comm">
+    <div class="num">04</div>
+    <div>
+      <h2>通信故障处理链</h2>
+      <p class="lead">
+        <span class="fn">BMS_FaultHandleCommResult()</span>统一接收I²C、CRC、读回校验及成功结果。
+        I²C/CRC先进入待确认位图，连续失败达到门限后才成为正式活动故障；MOS控制失败则走另一条立即锁定路径。
+      </p>
+      <div class="chart">
+        <svg viewBox="0 0 1400 750" role="img" aria-label="通信故障处理流程">
+          <defs>
+            <marker id="arrow4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#554d42"/></marker>
+            <marker id="arrow4r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#973f31"/></marker>
+          </defs>
+          <style>.a4{fill:none;stroke:#554d42;stroke-width:1.8;marker-end:url(#arrow4)}.r4{fill:none;stroke:#973f31;stroke-width:2;marker-end:url(#arrow4r)}</style>
+
+          <rect x="475" y="25" width="450" height="78" class="core-node" rx="12"/>
+          <text x="700" y="58" text-anchor="middle" class="title">BMS_FaultHandleCommResult(result)</text>
+          <text x="700" y="84" text-anchor="middle" class="small">先保存 LastCommResult</text>
+
+          <polygon points="700,140 850,200 700,260 550,200" class="decision"/>
+          <text x="700" y="193" text-anchor="middle" class="title">result == OK？</text>
+
+          <rect x="80" y="320" width="310" height="132" class="success-node" rx="12"/>
+          <text x="235" y="354" text-anchor="middle" class="title">成功分支</text>
+          <text x="235" y="382" text-anchor="middle" class="small">CommFailCount = 0</text>
+          <text x="235" y="407" text-anchor="middle" class="small">无正式通信故障 → 清Pending</text>
+          <text x="235" y="432" text-anchor="middle" class="small">CommRecoverCount饱和递增</text>
+
+          <rect x="465" y="320" width="310" height="132" class="danger-node" rx="12"/>
+          <text x="620" y="354" text-anchor="middle" class="title">失败计数</text>
+          <text x="620" y="382" text-anchor="middle" class="small">CommRecoverCount = 0</text>
+          <text x="620" y="407" text-anchor="middle" class="small">CommFailCount饱和递增</text>
+          <text x="620" y="432" text-anchor="middle" class="small">按结果记录错误类型</text>
+
+          <rect x="850" y="300" width="450" height="174" class="helper-node" rx="12"/>
+          <text x="1075" y="334" text-anchor="middle" class="title">错误分类</text>
+          <text x="1075" y="365" text-anchor="middle" class="small">I²C → TotalI2cErrors++，Pending |= COMM_I2C</text>
+          <text x="1075" y="394" text-anchor="middle" class="small">CRC → TotalCrcErrors++，Pending |= COMM_CRC</text>
+          <text x="1075" y="423" text-anchor="middle" class="small">VERIFY → Active/Latched |= CONTROL_VERIFY</text>
+          <text x="1075" y="451" text-anchor="middle" class="small">其他返回值不加入PendingCommFaults</text>
+
+          <polygon points="620,510 800,580 620,650 440,580" class="decision"/>
+          <text x="620" y="568" text-anchor="middle" class="title">失败次数达到门限？</text>
+          <text x="620" y="596" text-anchor="middle" class="small">CommFailCount ≥ BMS_COMM_FAIL_LIMIT</text>
+
+          <rect x="895" y="520" width="405" height="126" class="danger-node" rx="12"/>
+          <text x="1097" y="554" text-anchor="middle" class="title">升级为正式通信故障</text>
+          <text x="1097" y="582" text-anchor="middle" class="small">Pending → ActiveFaults / LatchedFaults</text>
+          <text x="1097" y="607" text-anchor="middle" class="small">三项许可=false</text>
+          <text x="1097" y="632" text-anchor="middle" class="small">BMS_FaultForceSafeOff()</text>
+
+          <path d="M700 103V140" class="a4"/>
+          <path d="M550 200H235V320" class="a4"/>
+          <text x="445" y="187" class="label">是</text>
+          <path d="M700 260V320" class="r4"/>
+          <text x="716" y="295" class="label">否</text>
+          <path d="M775 386H850" class="a4"/>
+          <path d="M620 452V510" class="a4"/>
+          <path d="M800 580H895" class="r4"/>
+          <text x="835" y="566" class="label">是</text>
+        </svg>
+      </div>
+      <h3>控制失败为什么不等待连续3次</h3>
+      <div class="paper">
+        <p><span class="fn">BMS_FaultCloseMos()</span>或<span class="fn">BMS_FaultRequestMos()</span>控制失败时，
+          会调用<span class="fn">BMS_FaultRecordControlFailure()</span>。</p>
+        <p>这条路径立即把MOS状态置为UNKNOWN，并把通信/校验故障写入Active和Latched，
+          随后调用<span class="fn">BMS_FaultForceSafeOff()</span>。原因是写命令可能已经执行，
+          但读回失败，不能用“偶发错误”方式继续等待。</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="protect">
+    <div class="num">05</div>
+    <div>
+      <h2>从故障位图到硬件保护动作</h2>
+      <p class="lead">
+        保护链分成“计算”和“执行”两层：先把32位故障图转换为三个布尔动作，
+        再调用Energy和HAL执行真实关断。失败时统一进入双MOS安全回滚。
+      </p>
+      <div class="chart">
+        <svg viewBox="0 0 1430 770" role="img" aria-label="故障保护动作流程">
+          <defs>
+            <marker id="arrow5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#554d42"/></marker>
+            <marker id="arrow5r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#973f31"/></marker>
+          </defs>
+          <style>.a5{fill:none;stroke:#554d42;stroke-width:1.8;marker-end:url(#arrow5)}.r5{fill:none;stroke:#973f31;stroke-width:2;marker-end:url(#arrow5r)}</style>
+
+          <rect x="40" y="45" width="270" height="96" class="core-node" rx="12"/>
+          <text x="175" y="79" text-anchor="middle" class="title">ActiveFaults</text>
+          <text x="175" y="107" text-anchor="middle" class="small">本轮最新活动故障位图</text>
+          <text x="175" y="130" text-anchor="middle" class="small">OV / UV / OCD / SCD / 通信 / 控制…</text>
+
+          <rect x="390" y="45" width="310" height="96" class="helper-node" rx="12"/>
+          <text x="545" y="79" text-anchor="middle" class="title">BMS_FaultBuildAction()</text>
+          <text x="545" y="107" text-anchor="middle" class="small">输出 CloseCharge</text>
+          <text x="545" y="130" text-anchor="middle" class="small">CloseDischarge / StopBalance</text>
+
+          <rect x="790" y="45" width="310" height="96" class="core-node" rx="12"/>
+          <text x="945" y="79" text-anchor="middle" class="title">BMS_FaultApplyProtection()</text>
+          <text x="945" y="107" text-anchor="middle" class="small">按动作结构体执行保护</text>
+
+          <path d="M310 93H390" class="a5"/>
+          <path d="M700 93H790" class="a5"/>
+
+          <rect x="90" y="230" width="350" height="112" class="external-node" rx="12"/>
+          <text x="265" y="264" text-anchor="middle" class="title">StopBalance</text>
+          <text x="265" y="293" text-anchor="middle" class="small">BMS_EnergyEmergencyStopBalance()</text>
+          <text x="265" y="318" text-anchor="middle" class="small">→ Energy内部真正清CELLBAL</text>
+
+          <rect x="540" y="230" width="350" height="112" class="helper-node" rx="12"/>
+          <text x="715" y="264" text-anchor="middle" class="title">CloseCharge</text>
+          <text x="715" y="293" text-anchor="middle" class="small">BMS_FaultCloseMos(CHARGE)</text>
+          <text x="715" y="318" text-anchor="middle" class="small">→ BMS_Hal_ControlCharge(DISABLE)</text>
+
+          <rect x="990" y="230" width="350" height="112" class="helper-node" rx="12"/>
+          <text x="1165" y="264" text-anchor="middle" class="title">CloseDischarge</text>
+          <text x="1165" y="293" text-anchor="middle" class="small">BMS_FaultCloseMos(DISCHARGE)</text>
+          <text x="1165" y="318" text-anchor="middle" class="small">→ BMS_Hal_ControlDischarge(DISABLE)</text>
+
+          <path d="M945 141V185H265V230" class="a5"/>
+          <path d="M945 141V185H715V230" class="a5"/>
+          <path d="M945 141V230" class="a5"/>
+
+          <polygon points="265,390 385,445 265,500 145,445" class="decision"/>
+          <text x="265" y="438" text-anchor="middle" class="title">关均衡成功？</text>
+
+          <polygon points="715,390 835,445 715,500 595,445" class="decision"/>
+          <text x="715" y="438" text-anchor="middle" class="title">关CHG成功？</text>
+
+          <polygon points="1165,390 1285,445 1165,500 1045,445" class="decision"/>
+          <text x="1165" y="438" text-anchor="middle" class="title">关DSG成功？</text>
+
+          <rect x="45" y="565" width="385" height="120" class="danger-node" rx="12"/>
+          <text x="237" y="598" text-anchor="middle" class="title">均衡失败</text>
+          <text x="237" y="628" text-anchor="middle" class="small">置位 BALANCE_CONTROL</text>
+          <text x="237" y="653" text-anchor="middle" class="small">Active + Latched → ForceSafeOff()</text>
+
+          <rect x="520" y="565" width="395" height="120" class="danger-node" rx="12"/>
+          <text x="717" y="598" text-anchor="middle" class="title">单MOS关闭失败</text>
+          <text x="717" y="628" text-anchor="middle" class="small">RecordControlFailure()</text>
+          <text x="717" y="653" text-anchor="middle" class="small">记录UNKNOWN/通信/校验 → ForceSafeOff()</text>
+
+          <rect x="1005" y="565" width="350" height="120" class="success-node" rx="12"/>
+          <text x="1180" y="598" text-anchor="middle" class="title">执行成功</text>
+          <text x="1180" y="628" text-anchor="middle" class="small">真实状态确认为OFF</text>
+          <text x="1180" y="653" text-anchor="middle" class="small">清对应活动UNKNOWN位</text>
+
+          <path d="M265 342V390" class="a5"/>
+          <path d="M715 342V390" class="a5"/>
+          <path d="M1165 342V390" class="a5"/>
+          <path d="M215 486V535H237V565" class="r5"/>
+          <text x="163" y="520" class="label">否</text>
+          <path d="M665 486V535H717V565" class="r5"/>
+          <path d="M1115 486V535H717V565" class="r5"/>
+          <text x="1070" y="520" class="label">否</text>
+          <path d="M315 486V520H1180V565" class="a5"/>
+          <path d="M765 486V520H1180V565" class="a5"/>
+          <path d="M1215 486V565" class="a5"/>
+        </svg>
+      </div>
+      <table>
+        <thead><tr><th>故障类型</th><th>CloseCharge</th><th>CloseDischarge</th><th>StopBalance</th></tr></thead>
+        <tbody>
+          <tr><td>OV过压</td><td>是</td><td>否</td><td>是</td></tr>
+          <tr><td>UV欠压</td><td>否</td><td>是</td><td>是</td></tr>
+          <tr><td>OCD / SCD</td><td>是</td><td>是</td><td>是</td></tr>
+          <tr><td>设备 / OVRD / 通信 / 控制 / INIT</td><td>是</td><td>是</td><td>是</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="mos">
+    <div class="num">06</div>
+    <div>
+      <h2>正常业务MOS请求流程</h2>
+      <p class="lead">
+        Energy层不直接调用HAL，而是通过<span class="fn">BMS_FaultRequestMos()</span>。
+        开启请求必须通过AFE、故障许可、另一路MOS真实状态及均衡状态检查；关闭请求始终允许尝试。
+      </p>
+      <div class="chart">
+        <svg viewBox="0 0 1430 1120" role="img" aria-label="BMS_FaultRequestMos完整流程">
+          <defs>
+            <marker id="arrow6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#554d42"/></marker>
+            <marker id="arrow6r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#973f31"/></marker>
+          </defs>
+          <style>.a6{fill:none;stroke:#554d42;stroke-width:1.8;marker-end:url(#arrow6)}.r6{fill:none;stroke:#973f31;stroke-width:2;marker-end:url(#arrow6r)}</style>
+
+          <rect x="500" y="25" width="430" height="75" class="entry-node" rx="12"/>
+          <text x="715" y="57" text-anchor="middle" class="title">BMS_FaultRequestMos(channel, state)</text>
+          <text x="715" y="82" text-anchor="middle" class="small">Energy层唯一MOS控制入口</text>
+
+          <rect x="500" y="130" width="430" height="82" class="core-node" rx="12"/>
+          <text x="715" y="162" text-anchor="middle" class="title">参数与Mutex检查</text>
+          <text x="715" y="189" text-anchor="middle" class="small">非法→INVALID_ARG；未初始化→NOT_READY；否则加锁</text>
+
+          <polygon points="715,245 855,300 715,355 575,300" class="decision"/>
+          <text x="715" y="292" text-anchor="middle" class="title">请求开启？</text>
+
+          <rect x="1005" y="255" width="350" height="90" class="helper-node" rx="12"/>
+          <text x="1180" y="288" text-anchor="middle" class="title">请求关闭</text>
+          <text x="1180" y="316" text-anchor="middle" class="small">跳过开启许可，允许继续尝试</text>
+
+          <rect x="425" y="405" width="580" height="98" class="helper-node" rx="12"/>
+          <text x="715" y="439" text-anchor="middle" class="title">开启前检查</text>
+          <text x="715" y="467" text-anchor="middle" class="small">AfeReady → UpdatePermission → 对应Allowed</text>
+          <text x="715" y="491" text-anchor="middle" class="small">另一路MOS必须真实确认为OFF，否则DENIED</text>
+
+          <polygon points="715,545 880,610 715,675 550,610" class="decision"/>
+          <text x="715" y="602" text-anchor="middle" class="title">开启放电MOS？</text>
+
+          <rect x="970" y="555" width="385" height="110" class="external-node" rx="12"/>
+          <text x="1162" y="589" text-anchor="middle" class="title">先关闭均衡</text>
+          <text x="1162" y="618" text-anchor="middle" class="small">BMS_EnergyEmergencyStopBalance()</text>
+          <text x="1162" y="643" text-anchor="middle" class="small">失败→BALANCE_CONTROL→ForceSafeOff</text>
+
+          <rect x="465" y="725" width="500" height="105" class="external-node" rx="12"/>
+          <text x="715" y="759" text-anchor="middle" class="title">执行硬件控制</text>
+          <text x="715" y="788" text-anchor="middle" class="small">目标MosState先置UNKNOWN</text>
+          <text x="715" y="814" text-anchor="middle" class="small">ControlCharge() / ControlDischarge() 写入并读回</text>
+
+          <polygon points="715,870 855,930 715,990 575,930" class="decision"/>
+          <text x="715" y="922" text-anchor="middle" class="title">控制成功？</text>
+
+          <rect x="120" y="1010" width="485" height="90" class="success-node" rx="12"/>
+          <text x="362" y="1042" text-anchor="middle" class="title">成功</text>
+          <text x="362" y="1070" text-anchor="middle" class="small">更新ON/OFF与GlobalParam，清UNKNOWN，更新权限和等级</text>
+
+          <rect x="825" y="1005" width="490" height="100" class="danger-node" rx="12"/>
+          <text x="1070" y="1037" text-anchor="middle" class="title">失败</text>
+          <text x="1070" y="1066" text-anchor="middle" class="small">RecordControlFailure → ForceSafeOff</text>
+          <text x="1070" y="1091" text-anchor="middle" class="small">UpdatePermission / CalculateLevel → HW_ERROR</text>
+
+          <path d="M715 100V130" class="a6"/>
+          <path d="M715 212V245" class="a6"/>
+          <path d="M855 300H1005" class="a6"/>
+          <text x="915" y="286" class="label">否</text>
+          <path d="M715 355V405" class="a6"/>
+          <text x="733" y="384" class="label">是</text>
+          <path d="M715 503V545" class="a6"/>
+          <path d="M880 610H970" class="a6"/>
+          <text x="905" y="595" class="label">是</text>
+          <path d="M715 675V725" class="a6"/>
+          <text x="733" y="702" class="label">否</text>
+          <path d="M1162 665V695H850V725" class="a6"/>
+          <path d="M1180 345V695H930V725" class="a6"/>
+          <path d="M715 830V870" class="a6"/>
+          <path d="M575 930H362V1010" class="a6"/>
+          <text x="500" y="915" class="label">是</text>
+          <path d="M855 930H1070V1005" class="r6"/>
+          <text x="920" y="915" class="label">否</text>
+        </svg>
+      </div>
+      <div class="note teal">
+        <span class="fn">BMS_FaultCloseMos()</span>是保护路径的内部“只关不启”函数；
+        <span class="fn">BMS_FaultRequestMos()</span>是业务路径的“可开可关”公开函数。两者用途不同，
+        但最终都使用HAL的写入与读回确认结果。
+      </div>
+    </div>
+  </section>
+
+  <section id="recovery">
+    <div class="num">07</div>
+    <div>
+      <h2>故障恢复与历史锁存清除</h2>
+      <p class="lead">
+        <span class="fn">BMS_FaultProcessRecovery()</span>每轮由Poll调用。
+        它不会自动打开CHG或DSG，只负责确认安全条件、清BQ状态位、撤销活动通信故障、
+        处理人工清除请求并重新计算许可。
+      </p>
+      <div class="chart">
+        <svg viewBox="0 0 1450 970" role="img" aria-label="故障恢复完整流程">
+          <defs>
+            <marker id="arrow7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#554d42"/></marker>
+          </defs>
+          <style>.a7{fill:none;stroke:#554d42;stroke-width:1.8;marker-end:url(#arrow7)}</style>
+
+          <rect x="485" y="25" width="480" height="82" class="core-node" rx="12"/>
+          <text x="725" y="59" text-anchor="middle" class="title">BMS_FaultProcessRecovery()</text>
+          <text x="725" y="86" text-anchor="middle" class="small">active = 当前ActiveFaults快照</text>
+
+          <rect x="40" y="175" width="250" height="135" class="helper-node" rx="12"/>
+          <text x="165" y="208" text-anchor="middle" class="title">OV恢复</text>
+          <text x="165" y="237" text-anchor="middle" class="small">AllCellsAtOrBelow()</text>
+          <text x="165" y="263" text-anchor="middle" class="small">ReleaseElapsed(5秒)</text>
+          <text x="165" y="288" text-anchor="middle" class="small">ClearSysStatBit(OV)</text>
+
+          <rect x="320" y="175" width="250" height="135" class="helper-node" rx="12"/>
+          <text x="445" y="208" text-anchor="middle" class="title">UV恢复</text>
+          <text x="445" y="237" text-anchor="middle" class="small">AllCellsAtOrAbove()</text>
+          <text x="445" y="263" text-anchor="middle" class="small">ReleaseElapsed(5秒)</text>
+          <text x="445" y="288" text-anchor="middle" class="small">ClearSysStatBit(UV)</text>
+
+          <rect x="600" y="175" width="250" height="135" class="helper-node" rx="12"/>
+          <text x="725" y="208" text-anchor="middle" class="title">OCD恢复</text>
+          <text x="725" y="237" text-anchor="middle" class="small">LoadRemoved()</text>
+          <text x="725" y="263" text-anchor="middle" class="small">ReleaseElapsed(5秒)</text>
+          <text x="725" y="288" text-anchor="middle" class="small">ClearSysStatBit(OCD)</text>
+
+          <rect x="880" y="175" width="250" height="135" class="helper-node" rx="12"/>
+          <text x="1005" y="208" text-anchor="middle" class="title">SCD恢复</text>
+          <text x="1005" y="237" text-anchor="middle" class="small">ClearRequest + LoadRemoved()</text>
+          <text x="1005" y="263" text-anchor="middle" class="small">复用OCD计时器保持5秒</text>
+          <text x="1005" y="288" text-anchor="middle" class="small">ClearSysStatBit(SCD)</text>
+
+          <rect x="1160" y="175" width="250" height="135" class="helper-node" rx="12"/>
+          <text x="1285" y="208" text-anchor="middle" class="title">DEVICE_XREADY</text>
+          <text x="1285" y="237" text-anchor="middle" class="small">ReleaseElapsed(5秒)</text>
+          <text x="1285" y="263" text-anchor="middle" class="small">VerifyProtectionConfig()</text>
+          <text x="1285" y="288" text-anchor="middle" class="small">成功才ClearSysStatBit</text>
+
+          <path d="M725 107V140H165V175" class="a7"/>
+          <path d="M725 107V140H445V175" class="a7"/>
+          <path d="M725 107V175" class="a7"/>
+          <path d="M725 107V140H1005V175" class="a7"/>
+          <path d="M725 107V140H1285V175" class="a7"/>
+
+          <rect x="75" y="390" width="340" height="118" class="helper-node" rx="12"/>
+          <text x="245" y="423" text-anchor="middle" class="title">OVRD_ALERT恢复</text>
+          <text x="245" y="452" text-anchor="middle" class="small">必须有ClearRequest</text>
+          <text x="245" y="478" text-anchor="middle" class="small">ClearSysStatBit(OVRD_ALERT)</text>
+
+          <rect x="500" y="380" width="450" height="138" class="helper-node" rx="12"/>
+          <text x="725" y="413" text-anchor="middle" class="title">通信故障恢复</text>
+          <text x="725" y="442" text-anchor="middle" class="small">存在正式COMM故障 + 连续成功次数达到门限</text>
+          <text x="725" y="468" text-anchor="middle" class="small">双MOS都真实为OFF + 再稳定保持5秒</text>
+          <text x="725" y="494" text-anchor="middle" class="small">清Active COMM_MASK与PendingCommFaults</text>
+
+          <rect x="1035" y="390" width="340" height="118" class="helper-node" rx="12"/>
+          <text x="1205" y="423" text-anchor="middle" class="title">公共清除辅助</text>
+          <text x="1205" y="452" text-anchor="middle" class="small">ClearSysStatBit失败</text>
+          <text x="1205" y="478" text-anchor="middle" class="small">→ HandleCommResult(result)</text>
+
+          <path d="M165 310V350H245V390" class="a7"/>
+          <path d="M445 310V350H725V380" class="a7"/>
+          <path d="M725 310V380" class="a7"/>
+          <path d="M1005 310V350H1205V390" class="a7"/>
+          <path d="M1285 310V390" class="a7"/>
+
+          <rect x="150" y="600" width="480" height="126" class="core-node" rx="12"/>
+          <text x="390" y="635" text-anchor="middle" class="title">处理人工清除请求</text>
+          <text x="390" y="665" text-anchor="middle" class="small">clearable = ClearRequest &amp; ~ActiveFaults</text>
+          <text x="390" y="692" text-anchor="middle" class="small">LatchedFaults &amp;= ~clearable</text>
+          <text x="390" y="717" text-anchor="middle" class="small">ClearRequest &amp;= ~clearable</text>
+
+          <rect x="820" y="600" width="480" height="126" class="success-node" rx="12"/>
+          <text x="1060" y="635" text-anchor="middle" class="title">BMS_FaultUpdatePermission()</text>
+          <text x="1060" y="665" text-anchor="middle" class="small">根据恢复处理后的ActiveFaults重算三项许可</text>
+          <text x="1060" y="692" text-anchor="middle" class="small">只开放“允许”，不会自动打开MOS</text>
+
+          <path d="M245 508V560H390V600" class="a7"/>
+          <path d="M725 518V560H390V600" class="a7"/>
+          <path d="M1205 508V560H390V600" class="a7"/>
+          <path d="M630 663H820" class="a7"/>
+
+          <rect x="365" y="820" width="720" height="105" class="entry-node" rx="12"/>
+          <text x="725" y="855" text-anchor="middle" class="title">返回BMS_FaultPoll()</text>
+          <text x="725" y="884" text-anchor="middle" class="small">随后 CalculateLevel(最新ActiveFaults) → 释放Mutex → 等待下一周期</text>
+          <path d="M1060 726V775H725V820" class="a7"/>
+        </svg>
+      </div>
+      <div class="note">
+        <span class="fn">BMS_FaultClearSysStatBit()</span>只向BQ的W1C寄存器写1清除，
+        不立即删除软件的ActiveFaults。下一轮重新读取SYS_STAT未再出现该位时，
+        <span class="fn">BMS_FaultPoll()</span>才会把活动故障更新掉。
+      </div>
+    </div>
+  </section>
+
+  <section id="apis">
+    <div class="num">08</div>
+    <div>
+      <h2>公开查询与请求接口</h2>
+      <p class="lead">
+        这些函数是模块边界。查询函数只返回Mutex保护下的快照，不控制硬件；
+        清除函数只登记请求，不绕过恢复条件。
+      </p>
+      <div class="function-grid">
+        <div class="function-card">
+          <b>BMS_FaultGetStatus()</b>
+          <small>公开 · 状态快照</small>
+          <p>加锁后复制完整<span class="fn">BMS_FaultStatusTypedef</span>。调用者修改副本不会改变模块内部状态。</p>
+        </div>
+        <div class="function-card">
+          <b>BMS_FaultIsChargeAllowed()</b>
+          <small>公开 · 只读查询</small>
+          <p>返回缓存的<span class="fn">ChargeAllowed</span>；未初始化时安全返回false，不重新计算权限。</p>
+        </div>
+        <div class="function-card">
+          <b>BMS_FaultIsDischargeAllowed()</b>
+          <small>公开 · 只读查询</small>
+          <p>返回缓存的<span class="fn">DischargeAllowed</span>；最终开启仍应走RequestMos再次检查。</p>
+        </div>
+        <div class="function-card">
+          <b>BMS_FaultIsBalanceAllowed()</b>
+          <small>公开 · Energy已使用</small>
+          <p>返回<span class="fn">BalanceAllowed</span>。当前Energy均衡逻辑在开启前调用该接口。</p>
+        </div>
+        <div class="function-card">
+          <b>BMS_FaultRequestClear()</b>
+          <small>公开 · 异步请求</small>
+          <p>执行<span class="fn">ClearRequest |= faultMask</span>。真正清除由100 ms恢复流程完成。</p>
+        </div>
+        <div class="function-card">
+          <b>BMS_FaultRequestMos()</b>
+          <small>公开 · 硬件控制</small>
+          <p>正常充放电控制唯一入口，完成许可、互斥、均衡、读回确认和失败回滚。</p>
+        </div>
+      </div>
+      <table>
+        <thead><tr><th>公开函数</th><th>当前工程调用者</th><th>是否修改内部状态</th><th>是否直接操作BQ</th></tr></thead>
+        <tbody>
+          <tr><td>BMS_FaultInit</td><td>Application.c</td><td>是</td><td>否</td></tr>
+          <tr><td>BMS_FaultSetAfeReady</td><td>bms_monitor.c</td><td>是</td><td>否</td></tr>
+          <tr><td>BMS_FaultTaskEntry</td><td>Application.c创建任务</td><td>通过Poll修改</td><td>通过内部函数操作</td></tr>
+          <tr><td>BMS_FaultRequestMos</td><td>bms_energy.c，多处</td><td>是</td><td>通过HAL操作</td></tr>
+          <tr><td>BMS_FaultIsBalanceAllowed</td><td>bms_energy.c</td><td>否</td><td>否</td></tr>
+          <tr><td>BMS_FaultRequestClear</td><td>当前C源码未发现调用</td><td>仅登记请求</td><td>否</td></tr>
+          <tr><td>BMS_FaultGetStatus</td><td>当前C源码未发现调用</td><td>否</td><td>否</td></tr>
+          <tr><td>BMS_FaultIsChargeAllowed</td><td>当前C源码未发现调用</td><td>否</td><td>否</td></tr>
+          <tr><td>BMS_FaultIsDischargeAllowed</td><td>当前C源码未发现调用</td><td>否</td><td>否</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="index">
+    <div class="num">09</div>
+    <div>
+      <h2>26个函数的完整调用索引</h2>
+      <p class="lead">
+        下表是“谁调用它、它又调用谁”的总索引。公开函数9个，文件内部静态函数17个。
+      </p>
+      <table>
+        <thead>
+          <tr><th>函数</th><th>直接调用者</th><th>它直接调用的函数</th><th>主要职责</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>BMS_FaultInit</td><td>Application</td><td>xSemaphoreCreateMutex</td><td>初始化上下文、默认故障和Mutex</td></tr>
+          <tr><td>BMS_FaultSetAfeReady</td><td>Monitor</td><td>UpdatePermission、CalculateLevel</td><td>同步AFE初始化结果</td></tr>
+          <tr><td>BMS_FaultTaskEntry</td><td>FreeRTOS任务</td><td>Poll、vTaskDelayUntil</td><td>100 ms周期入口</td></tr>
+          <tr><td>BMS_FaultPoll</td><td>TaskEntry</td><td>ForceSafeOff、HandleCommResult、ParseSysStat、UpdateMosState、UpdatePermission、BuildAction、ApplyProtection、ProcessRecovery、CalculateLevel</td><td>周期主闭环</td></tr>
+          <tr><td>BMS_FaultParseSysStat</td><td>Poll</td><td>无</td><td>将BQ原始状态转为32位故障图</td></tr>
+          <tr><td>BMS_FaultHandleCommResult</td><td>Poll、LoadRemoved、ClearSysStatBit</td><td>ForceSafeOff</td><td>通信计数、Pending与正式通信故障</td></tr>
+          <tr><td>BMS_FaultUpdateMosState</td><td>Poll</td><td>无</td><td>由SYS_CTRL2同步MOS三态</td></tr>
+          <tr><td>BMS_FaultUpdatePermission</td><td>SetAfeReady、Poll、RequestMos、ProcessRecovery</td><td>无</td><td>计算充电、放电、均衡许可</td></tr>
+          <tr><td>BMS_FaultCalculateLevel</td><td>SetAfeReady、Poll、RequestMos</td><td>无</td><td>按最高优先级计算总体等级</td></tr>
+          <tr><td>BMS_FaultBuildAction</td><td>Poll</td><td>无</td><td>故障位图转保护动作结构体</td></tr>
+          <tr><td>BMS_FaultApplyProtection</td><td>Poll</td><td>EnergyEmergencyStopBalance、CloseMos、ForceSafeOff</td><td>执行均衡与MOS保护</td></tr>
+          <tr><td>BMS_FaultCloseMos</td><td>ApplyProtection</td><td>HAL控制函数、RecordControlFailure</td><td>保护路径内部关闭单MOS</td></tr>
+          <tr><td>BMS_FaultForceSafeOff</td><td>Poll、HandleCommResult、ApplyProtection、RequestMos</td><td>BMS_Hal_ForceBothMosOff</td><td>双MOS安全回滚并读回</td></tr>
+          <tr><td>BMS_FaultProcessRecovery</td><td>Poll</td><td>AllCellsAtOrBelow、AllCellsAtOrAbove、LoadRemoved、ReleaseElapsed、ClearSysStatBit、VerifyProtectionConfig、UpdatePermission</td><td>所有故障恢复与锁存清除</td></tr>
+          <tr><td>BMS_FaultRecordControlFailure</td><td>CloseMos、RequestMos</td><td>无</td><td>立即记录MOS未知与控制/通信故障</td></tr>
+          <tr><td>BMS_FaultAllCellsAtOrBelow</td><td>ProcessRecovery</td><td>无</td><td>OV恢复电压条件</td></tr>
+          <tr><td>BMS_FaultAllCellsAtOrAbove</td><td>ProcessRecovery</td><td>无</td><td>UV恢复电压条件</td></tr>
+          <tr><td>BMS_FaultLoadRemoved</td><td>ProcessRecovery</td><td>BQ769x0_LoadDetect、HandleCommResult</td><td>负载移除和近零电流判断</td></tr>
+          <tr><td>BMS_FaultReleaseElapsed</td><td>ProcessRecovery</td><td>xTaskGetTickCount</td><td>恢复条件连续保持计时</td></tr>
+          <tr><td>BMS_FaultClearSysStatBit</td><td>ProcessRecovery</td><td>BQ769x0_ClearSysStat、HandleCommResult</td><td>W1C清BQ状态位</td></tr>
+          <tr><td>BMS_FaultRequestMos</td><td>Energy</td><td>UpdatePermission、EnergyEmergencyStopBalance、HAL控制函数、RecordControlFailure、ForceSafeOff、CalculateLevel</td><td>正常MOS控制入口</td></tr>
+          <tr><td>BMS_FaultRequestClear</td><td>上层预留</td><td>无</td><td>登记人工清除位图</td></tr>
+          <tr><td>BMS_FaultGetStatus</td><td>上层预留</td><td>无</td><td>返回完整状态快照</td></tr>
+          <tr><td>BMS_FaultIsChargeAllowed</td><td>上层预留</td><td>无</td><td>查询充电许可</td></tr>
+          <tr><td>BMS_FaultIsDischargeAllowed</td><td>上层预留</td><td>无</td><td>查询放电许可</td></tr>
+          <tr><td>BMS_FaultIsBalanceAllowed</td><td>Energy</td><td>无</td><td>查询均衡许可</td></tr>
+        </tbody>
+      </table>
+      <div class="note teal">
+        “无直接调用”不代表无效：Parse、Calculate、BuildAction等是纯计算函数；
+        GetStatus、RequestClear和两个IsAllowed接口则是为上位机、UI或后续业务层保留的模块边界。
+      </div>
+    </div>
+  </section>
+
+  <section id="risk">
+    <div class="num">10</div>
+    <div>
+      <h2>风险清单</h2>
+      <p class="lead">以下是从调用关系本身能看出的注意点。本报告只分析，没有修改源码。</p>
+      <div class="risk">
+        <div class="rank">01</div>
+        <div><h3>OCD与SCD复用同一恢复计时器</h3><p>
+          当前SCD使用<span class="fn">OcdReleaseTiming/OcdReleaseStart</span>。
+          正常设计中两条恢复路径预期不会同时独立运行，但如果两个SYS_STAT位先后锁存，
+          共享计时状态会增加理解和边界验证难度。建议至少增加断言或测试，确认两位并存时的行为。
+        </p></div>
+      </div>
+      <div class="risk">
+        <div class="rank">02</div>
+        <div><h3>Fault Mutex覆盖整轮I²C与跨模块调用</h3><p>
+          Poll和RequestMos持锁期间会访问BQ，并可能调用Energy关闭均衡。
+          这种做法保证原子性，但会拉长Mutex持有时间。以后如果Energy或I²C路径再引入反向锁，
+          必须统一锁顺序，避免死锁。
+        </p></div>
+      </div>
+      <div class="risk">
+        <div class="rank">03</div>
+        <div><h3>部分公开接口当前没有实际调用者</h3><p>
+          RequestClear、GetStatus、IsChargeAllowed、IsDischargeAllowed在当前C源码中未发现调用。
+          如果计划接入上位机，应明确命令来源、允许清除的故障掩码以及状态上报周期；否则这些接口只是预留。
+        </p></div>
+      </div>
+      <div class="risk">
+        <div class="rank">04</div>
+        <div><h3>恢复只开放许可，不会自动重开MOS</h3><p>
+          这是安全设计，但上层状态机必须理解这一点。故障消失后ChargeAllowed/DischargeAllowed变为true，
+          MOS仍保持OFF，需要Energy根据业务条件重新发起RequestMos。
+        </p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="route">
+    <div class="num">11</div>
+    <div>
+      <h2>建议修改与验证路线</h2>
+      <p class="lead">按风险优先级，建议先验证安全闭环，再做接口扩展；当前不需要为了流程图立即修改代码。</p>
+      <table>
+        <thead><tr><th>优先级</th><th>建议</th><th>验证结果</th></tr></thead>
+        <tbody>
+          <tr><td>P0</td><td>构造OV、UV、OCD、SCD、通信失败、MOS读回失败，逐项记录Active、Latched、Allowed和真实MOS</td><td>确认每种故障都执行正确关断</td></tr>
+          <tr><td>P0</td><td>测试“写成功、读回失败”场景</td><td>确认UNKNOWN置位且ForceSafeOff被执行</td></tr>
+          <tr><td>P1</td><td>专项测试OCD/SCD先后出现及同时锁存</td><td>确认共享恢复计时器不会提前清除</td></tr>
+          <tr><td>P1</td><td>建立Mutex锁顺序说明：Fault → Energy → SoftI2C</td><td>避免后续扩展形成反向锁</td></tr>
+          <tr><td>P2</td><td>接入GetStatus与RequestClear时限定可清掩码并记录来源</td><td>防止上位机误清或无审计清除</td></tr>
+        </tbody>
+      </table>
+      <div class="paper">
+        <p><b>一句话总流程：</b></p>
+        <p class="mono">
+          Init建立安全默认态 → Monitor确认AFE → Fault任务每100 ms读取真实寄存器 →
+          更新故障位图和MOS三态 → 计算权限与保护动作 → 执行硬件关断 →
+          检查恢复条件 → 重新计算故障等级；Energy的正常MOS命令始终通过RequestMos旁路进入同一安全状态机。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <p>生成日期：2026-07-31</p>
+    <p>分析源码：<span class="path">D:\Document\2026年项目\BMS-自己\代码\BMS_V3.0 - 副本\BMS\Core\bms_fault.c / bms_fault.h</span></p>
+    <p>说明：依据当前未提交磁盘代码生成；未修改Fault源码，未执行提交或推送。</p>
+  </footer>
+</main>
+</body>
+</html>

@@ -1,48 +1,51 @@
 #include "bms_hal_comm.h"
 
-static uint8_t rx_byte;          // ä¸²å£æ¥æ”¶å•å­—èŠ‚ç¼“å­˜
+static uint8_t rx_byte;          // ´®¿Ú½ÓÊÕµ¥×Ö½Ú»º´æ
 extern BMS_GlobalParamTypedef BMS_GlobalParam;
 
-//1å¼€å¯å……ç”µ
-//2å…³é—­å……ç”µ
-//3å¼€å¯æ”¾ç”µ
-//4å…³é—­æ”¾ç”µ
-//5å¼€å¯å‡è¡¡
-//6å…³é—­å‡è¡¡
-extern volatile uint8_t ReceiveUartFlag; //ä¸²å£æ¥æ”¶æ ‡å¿—ä½ï¼Œ1æ‰§è¡Œå¯¹åº”åŠ¨ä½œï¼Œæ‰§è¡Œåç½®0
+//1¿ªÆô·Åµç
+//2¹Ø±Õ·Åµç
+//3¿ªÆô³äµç
+//4¹Ø±Õ³äµç
+//5¿ªÆô¾ùºâ
+//6¹Ø±Õ¾ùºâ
+//7ÇëÇóÇå³ıSCD
+//8ÇëÇóÇå³ıOVRD_ALERT
+//9Çå³ıÒÑ¾­»Ö¸´µÄÀúÊ·¹ÊÕÏ
+extern volatile uint8_t ReceiveUartFlag; //´®¿Ú½ÓÊÕ±êÖ¾Î»£¬1Ö´ĞĞ¶ÔÓ¦¶¯×÷£¬Ö´ĞĞºóÖÃ0
 /**
- * @brief  åˆå§‹åŒ–BMSä¸²å£é€šä¿¡æ¥æ”¶ä¸­æ–­
- * @note   åœ¨ MX_USART1_UART_Init åˆå§‹åŒ–ä¹‹åè°ƒç”¨
+ * @brief  ³õÊ¼»¯BMS´®¿ÚÍ¨ĞÅ½ÓÊÕÖĞ¶Ï
+ * @note   ÔÚ MX_USART1_UART_Init ³õÊ¼»¯Ö®ºóµ÷ÓÃ
  */
 void BMS_HAL_COMM_Init(void)
 {
-    // å¼€å¯ä¸²å£1æ¥æ”¶ä¸­æ–­ï¼Œæ¯æ¬¡æ¥æ”¶1ä¸ªå­—èŠ‚
+    // ¿ªÆô´®¿Ú1½ÓÊÕÖĞ¶Ï£¬Ã¿´Î½ÓÊÕ1¸ö×Ö½Ú
     HAL_UART_Receive_IT(&huart1, &rx_byte, 1);
 }
 
 /**
- * @brief  ä¸²å£æ¥æ”¶å®Œæˆå›è°ƒå‡½æ•°ï¼ŒHALåº“è‡ªåŠ¨è°ƒç”¨
- * @param  huart: ä¸²å£å¥æŸ„
- * @note   æ¯æ”¶åˆ°1ä¸ªå­—èŠ‚è§¦å‘ä¸€æ¬¡ï¼Œæ ¹æ®ä¸²å£æŒ‡ä»¤åˆ‡æ¢BMSç³»ç»Ÿæ¨¡å¼
+ * @brief  ´®¿Ú½ÓÊÕÍê³É»Øµ÷º¯Êı£¬HAL¿â×Ô¶¯µ÷ÓÃ
+ * @param  huart: ´®¿Ú¾ä±ú
+ * @note   Ã¿ÊÕµ½1¸ö×Ö½Ú´¥·¢Ò»´Î£¬¸ù¾İ´®¿ÚÖ¸ÁîÇĞ»»BMSÏµÍ³Ä£Ê½
  */
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
-    if (huart->Instance == USART1)  // åˆ¤æ–­æ˜¯å¦ä¸ºä¸²å£1
+    if (huart->Instance == USART1)  // ÅĞ¶ÏÊÇ·ñÎª´®¿Ú1
     {
-        // æ ¹æ®æ¥æ”¶çš„æŒ‡ä»¤å­—ç¬¦åˆ‡æ¢BMSç³»ç»Ÿæ¨¡å¼
+        // ¸ù¾İ½ÓÊÕµÄÖ¸Áî×Ö·ûÇĞ»»BMSÏµÍ³Ä£Ê½
         switch (rx_byte)
         {
             // case '1':
-            //     BMS_GlobalParam.SysMode = BMS_MODE_CHARGE;     // å……ç”µæ¨¡å¼
+            //     BMS_GlobalParam.SysMode = BMS_MODE_CHARGE;     // ³äµçÄ£Ê½
             //     break;
             // case '2':
-            //     BMS_GlobalParam.SysMode = BMS_MODE_DISCHARGE;  // æ”¾ç”µæ¨¡å¼
+            //     BMS_GlobalParam.SysMode = BMS_MODE_DISCHARGE;  // ·ÅµçÄ£Ê½
             //     break;
             // case '3':
-            //     BMS_GlobalParam.SysMode = BMS_MODE_STANDBY;    // å¾…æœºæ¨¡å¼
+            //     BMS_GlobalParam.SysMode = BMS_MODE_STANDBY;    // ´ı»úÄ£Ê½
             //     break;
             // default:
-            //     break;  // æ— æ•ˆæŒ‡ä»¤ç›´æ¥å¿½ç•¥
+            //     break;  // ÎŞĞ§Ö¸ÁîÖ±½ÓºöÂÔ
             case '1':
                 ReceiveUartFlag = 1;
                 break;
@@ -61,11 +64,20 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
             case '6':
                 ReceiveUartFlag = 6;
                 break;
+            case '7':
+                ReceiveUartFlag = 7;
+                break;
+            case '8':
+                ReceiveUartFlag = 8;
+                break;
+            case '9':
+                ReceiveUartFlag = 9;
+                break;
             default:
                 break;
         }
 
-        // é‡æ–°å¼€å¯ä¸‹ä¸€æ¬¡æ¥æ”¶ä¸­æ–­ï¼ŒæŒç»­ç›‘å¬ï¼Œå•æ¬¡åªæ¥æ”¶ä¸€ä¸ªå­—èŠ‚
+        // ÖØĞÂ¿ªÆôÏÂÒ»´Î½ÓÊÕÖĞ¶Ï£¬³ÖĞø¼àÌı£¬µ¥´ÎÖ»½ÓÊÕÒ»¸ö×Ö½Ú
         HAL_UART_Receive_IT(&huart1, &rx_byte, 1);
     }
 }

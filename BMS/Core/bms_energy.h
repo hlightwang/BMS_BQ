@@ -10,21 +10,22 @@
 
 typedef struct
 {
-	float SocStopChg;			// Í£Ö¹³äµçSOCÖµ
-	float SocStartChg;			// ¿ªÊ¼³äµçSOCÖµ
-	float SocStopDsg;			// Í£Ö¹·ÅµçSOCÖµ
-	float SocStartDsg;			// ¿ªÊ¼·ÅµçSOCÖµ
+	float SocStopChg;			// åœæ­¢å……ç”µSOCé˜ˆå€¼
+	float SocStartChg;			// å…è®¸å……ç”µSOCé˜ˆå€¼
+	float SocStopDsg;			// åœæ­¢æ”¾ç”µSOCé˜ˆå€¼
+	float SocStartDsg;			// å…è®¸æ”¾ç”µSOCé˜ˆå€¼
 
-	float BalanceStartVoltage;	// ¾ùºâ¿ªÊ¼µçÑ¹(V)
-	float BalanceDiffeVoltage;	// ¾ùºâÑ¹²î(V)
-	uint32_t BalanceCycleTime;	// ¾ùºâÖÜÆÚÊ±¼ä(s)
-	BQ769X0_CellIndexTypedef BalanceRecord;	// ¾ùºâ¼ÇÂ¼£¬±»¾ùºâµÄµçĞ¾»á±»Î»ÖÃÎ»
+	float BalanceStartVoltage;	// å‡è¡¡å¯åŠ¨å•ä½“ç”µå‹(V)
+	float BalanceDiffeVoltage;	// å‡è¡¡å‹å·®é˜ˆå€¼(V)
+	uint32_t BalanceCycleTime;	// å•æ¬¡å‡è¡¡æ—¶é•¿(s)
+	BQ769X0_CellIndexTypedef BalanceRecord;	// å‡è¡¡è®°å½•ï¼Œæ ‡è®°å¼€å¯å‡è¡¡çš„å•ä½“ä½æ©ç 
 
 }BMS_EnergyDataTypedef;
 
 extern BMS_EnergyDataTypedef BMS_EnergyData;
 
 uint8_t BMS_EnergyGetBalanceState(void);
+BQ769X0_ResultTypedef BMS_EnergyEmergencyStopBalance(void);
 void BMS_EnergyManageTaskEntry(void *pvParameters);
 
 #endif

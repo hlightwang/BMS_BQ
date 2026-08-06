@@ -1,0 +1,48 @@
+阶段日期：2026-07-27
+
+建议提交标题：
+
+feat(bms): 完善BQ76920通讯与MOS控制结果链
+
+
+建议提交正文：
+
+- 增加统一的BQ76920通信和控制结果枚举，区分I2C、CRC、读回校验及参数错误
+- 增加SYS_STAT读取/清除、SYS_CTRL2读取和LOAD_PRESENT输出接口
+- 将CHG/DSG控制改为读取真实SYS_CTRL2、修改目标位、写回并再次读回确认
+- 将充放电控制结果从驱动层经HAL完整返回到Energy层
+- 调整Energy控制顺序，仅在硬件控制和读回成功后更新BMS_GlobalParam
+- 增加OCD、SCD、OV、UV保护参数及初始化后的寄存器读回校验
+- 修正FreeRTOS xPortSysTickHandler外部声明大小写
+- 将自建源码中文编码统一为GBK，兼容ARMCC 5.06
+- 增加通讯与MOS控制链路设计文档及调试记录
+
+验证结果：
+
+- Keil ARMCC工程编译、链接并生成AXF/HEX
+- SYS_CTRL1/SYS_CTRL2读回为0x18/0x40
+- PROTECT1/PROTECT2/PROTECT3读回为0x18/0x30/0x50
+- OV_TRIP、UV_TRIP、CC_CFG读回为0xB7、0xC8、0x19
+- 开启放电返回BQ_RESULT_OK
+- Q8实际导通，电机正常运行
+
+已知边界：
+
+- 尚未实现正式的bms_fault模块
+- 尚未实现通信失败后的MOS强制回滚和UNKNOWN状态
+- 尚未实现故障锁存、恢复延时及上位机控制许可
+- 充电MOS、LOAD_PRESENT和故障注入仍待验证
+
+
+建议Git操作前检查：
+
+1. 执行一次Keil Rebuild，确认最终编译结果。
+2. 执行git status，检查修改和未跟踪文件。
+3. 不要提交MDK-ARM/EventRecorderStub.scvd。
+4. 暂存后执行git diff --cached --stat核对提交范围。
+5. 确认无误后再提交和推送。
+
+
+建议提交命令（由开发者确认暂存范围后手动执行）：
+
+git commit -m "feat(bms): 完善BQ76920通讯与MOS控制结果链"

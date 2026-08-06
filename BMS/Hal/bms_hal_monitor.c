@@ -1,7 +1,7 @@
 #include "bms_hal_monitor.h"
 
-// ç”µèŠ¯ç”µå‹æ’åºæ¯”è¾ƒå‡½æ•°ï¼Œå°†ç”µèŠ¯ç”µå‹ä»å°åˆ°å¤§æ’åº low -> high
-// è¿”å›å€¼ï¼še1ç”µå‹ > e2ç”µå‹ è¿”å›1ï¼Œå¦åˆ™è¿”å›0
+// µçĞ¾µçÑ¹ÅÅĞò±È½Ïº¯Êı£¬½«µçĞ¾µçÑ¹´ÓĞ¡µ½´óÅÅĞò low -> high
+// ·µ»ØÖµ£ºe1µçÑ¹ > e2µçÑ¹ ·µ»Ø1£¬·ñÔò·µ»Ø0
 static int compaer_cell(void *e1, void *e2)
 {
     float temp1, temp2;
@@ -17,29 +17,29 @@ static int compaer_cell(void *e1, void *e2)
 }
 
 /**
- * @brief  è·å–å…¨éƒ¨å•ä½“ç”µèŠ¯ç”µå‹
- * @note   SampleData:åŸå§‹é‡‡æ ·æ•°æ®
- * @note   ProcessCellVoltage:æ’åºå¤„ç†åçš„æ•°æ®
+ * @brief  »ñÈ¡È«²¿µ¥ÌåµçĞ¾µçÑ¹
+ * @note   SampleData:Ô­Ê¼²ÉÑùÊı¾İ
+ * @note   ProcessCellVoltage:ÅÅĞò´¦ÀíºóµÄÊı¾İ
  */
 void BMS_HAL_MonitorGetAllCellVoltage(void)
 {
-    // åŸå§‹æ•°æ®ç”±BQ769èŠ¯ç‰‡è¯»å–ï¼Œå­˜æ”¾åœ¨BQ769_SampleData.CellVoltageæ•°ç»„å†…
+    // Ô­Ê¼Êı¾İÓÉBQ769Ğ¾Æ¬¶ÁÈ¡£¬´æ·ÅÔÚBQ769_SampleData.CellVoltageÊı×éÄÚ
     BQ769x0_GetAllCellVoltage();
 
-    // æ‹·è´åŸå§‹Cellæ•°æ®åˆ°å¤„ç†æ•°ç»„
+    // ¿½±´Ô­Ê¼CellÊı¾İµ½´¦ÀíÊı×é
     for(uint8_t i = 0; i < BQ_CELL_NUM; i++)
     {
         BMS_MonitorData.PrimaryCellVoltage[i] = BQ769_SampleData.CellVoltage[i];
         BMS_MonitorData.ProcessCellVoltage[i].CellVoltage = BQ769_SampleData.CellVoltage[i];
-        BMS_MonitorData.ProcessCellVoltage[i].CellNumber = i;  // è®°å½•åŸå§‹ç”µèŠ¯ç¼–å·
+        BMS_MonitorData.ProcessCellVoltage[i].CellNumber = i;  // ¼ÇÂ¼Ô­Ê¼µçĞ¾±àºÅ
     }
 
-    // é€šè¿‡å†’æ³¡æ’åºå®Œæˆç”µå‹ä»å°åˆ°å¤§æ’åº
+    // Í¨¹ıÃ°ÅİÅÅĞòÍê³ÉµçÑ¹´ÓĞ¡µ½´óÅÅĞò
     BubbleSort(BMS_MonitorData.ProcessCellVoltage, BQ_CELL_NUM, sizeof(BMS_ProcessCellDataTypedef), compaer_cell);
 }
 
 /**
- * @brief  è·å–æ•´åŒ…æ€»ç”µå‹
+ * @brief  »ñÈ¡Õû°ü×ÜµçÑ¹
  */
 void BMS_HAL_MonitorGetBatteryVoltage(void)
 {
@@ -47,7 +47,7 @@ void BMS_HAL_MonitorGetBatteryVoltage(void)
 }
 
 /**
- * @brief  è·å–ç”µèŠ¯æ¸©åº¦
+ * @brief  »ñÈ¡µçĞ¾ÎÂ¶È
  */
 void BMS_HAL_MonitorGetTemperature(void)
 {
@@ -55,7 +55,7 @@ void BMS_HAL_MonitorGetTemperature(void)
 }
 
 /**
- * @brief  è·å–å›è·¯è¾“å‡ºç”µæµ
+ * @brief  »ñÈ¡»ØÂ·Êä³öµçÁ÷
  */
 void BMS_HAL_MonitorGetOutputCurrent(void)
 {

@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Fault流程分析【1】</title>
+<style>
+  :root {
+    --page-bg: #f1eadc;
+    --paper: rgba(255, 251, 241, 0.9);
+    --paper-strong: #fff8e9;
+    --ink: #111111;
+    --muted: #58534a;
+    --line: rgba(92, 82, 66, 0.34);
+    --grid: rgba(82, 72, 56, 0.055);
+    --orange: #c15f19;
+    --orange-soft: #f4e2bc;
+    --teal: #12313d;
+    --teal-soft: #dfe9e6;
+    --red: #8f2f24;
+    --green: #315f50;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    font-family: "Times New Roman", "SimSun", "宋体", serif;
+    font-size: 20px;
+    line-height: 1.78;
+    background-color: var(--page-bg);
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.1) 0, rgba(255,255,255,0.1) 1px, transparent 1px, transparent 9px);
+    background-size: 34px 34px, 34px 34px, 100% 9px;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 20% 0%, rgba(255,255,255,0.38), transparent 35%),
+      linear-gradient(90deg, rgba(255,255,255,0.16), transparent 24%, transparent 76%, rgba(80,61,38,0.04));
+  }
+
+  code, pre, table, .mono, .node, .edge-label {
+    font-family: "Times New Roman", "SimSun", "宋体", serif;
+  }
+
+  .wrap {
+    width: min(1580px, calc(100vw - 70px));
+    margin: 0 auto;
+    padding: 42px 0 90px;
+  }
+
+  .masthead {
+    padding: 20px 0 36px;
+    border-top: 2px solid var(--ink);
+    border-bottom: 1px solid var(--ink);
+  }
+
+  .ribbon {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 18px;
+    padding-bottom: 12px;
+    color: var(--muted);
+    font-size: 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .ribbon .center { color: var(--orange); font-size: 18px; }
+  .ribbon .right { text-align: right; }
+  .kicker { margin-top: 30px; color: var(--orange); font-size: 22px; }
+  h1 {
+    margin: 6px 0 0;
+    font-weight: 400;
+    font-size: clamp(54px, 6.5vw, 102px);
+    line-height: 1;
+  }
+  .subtitle {
+    max-width: 1220px;
+    margin: 22px 0 0;
+    color: var(--muted);
+    font-size: 23px;
+  }
+
+  .toc {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    padding: 14px 0;
+    background: rgba(241, 234, 220, 0.9);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .toc a {
+    color: inherit;
+    text-decoration: none;
+    padding: 4px 11px;
+    border: 1px solid rgba(17,17,17,0.38);
+    background: rgba(255,249,235,0.68);
+    font-size: 16px;
+  }
+
+  .section {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 34px;
+    padding: 54px 0 62px;
+    border-bottom: 1px solid rgba(17,17,17,0.3);
+  }
+  .num { font-size: clamp(56px, 6vw, 92px); line-height: 0.9; }
+  h2 { margin: 0 0 18px; font-size: clamp(34px, 3vw, 50px); font-weight: 400; line-height: 1.2; }
+  h3 { margin: 30px 0 12px; color: var(--teal); font-size: 27px; }
+  p { margin: 0 0 17px; }
+  .lead { max-width: 1220px; font-size: 23px; }
+
+  .note {
+    margin: 22px 0;
+    padding: 20px 25px;
+    border-left: 5px solid var(--orange);
+    background: rgba(244,226,188,0.72);
+    color: #70380d;
+  }
+  .note.teal { border-left-color: var(--teal); background: rgba(223,233,230,0.8); color: var(--teal); }
+
+  .paper {
+    margin: 22px 0;
+    padding: 26px 28px;
+    background: var(--paper);
+    border: 1px solid rgba(17,17,17,0.44);
+    box-shadow: 10px 10px 0 rgba(137,100,47,0.06);
+  }
+
+  /* 单张整体流程图 */
+  .master-flow {
+    --flow-w: min(980px, 100%);
+    width: var(--flow-w);
+    margin: 30px auto;
+    padding: 34px 34px 42px;
+    background: rgba(255,250,239,0.76);
+    border: 2px solid rgba(17,17,17,0.58);
+  }
+  .flow-title {
+    margin-bottom: 30px;
+    padding-bottom: 14px;
+    text-align: center;
+    color: var(--teal);
+    font-size: 28px;
+    border-bottom: 1px solid var(--line);
+  }
+  .node {
+    width: min(720px, 100%);
+    margin: 0 auto;
+    padding: 14px 20px;
+    text-align: center;
+    background: var(--paper-strong);
+    border: 2px solid var(--ink);
+    font-size: 20px;
+    line-height: 1.48;
+  }
+  .node strong { color: var(--orange); font-size: 22px; }
+  .node small { display: block; margin-top: 4px; color: var(--muted); font-size: 15px; }
+  .node.task { background: var(--teal-soft); border-color: var(--teal); }
+  .node.action { background: var(--orange-soft); border-color: var(--orange); }
+  .node.safe { background: #e2eee5; border-color: var(--green); }
+  .node.danger { background: #f3ddd4; border-color: var(--red); }
+  .node.target { border-style: dashed; border-color: var(--orange); }
+  .diamond {
+    width: min(570px, 85%);
+    margin: 0 auto;
+    padding: 16px 24px;
+    text-align: center;
+    color: var(--teal);
+    background: #fff6dd;
+    border: 2px solid var(--teal);
+    clip-path: polygon(8% 0, 92% 0, 100% 50%, 92% 100%, 8% 100%, 0 50%);
+  }
+  .arrow {
+    position: relative;
+    width: 2px;
+    height: 34px;
+    margin: 0 auto;
+    background: var(--ink);
+  }
+  .arrow::after {
+    content: "";
+    position: absolute;
+    left: -5px;
+    bottom: -1px;
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-top: 9px solid var(--ink);
+  }
+  .edge-label {
+    width: fit-content;
+    margin: -2px auto 4px;
+    padding: 0 7px;
+    color: var(--orange);
+    background: var(--page-bg);
+    font-size: 15px;
+  }
+  .branch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 26px;
+    margin: 18px 0 6px;
+    align-items: start;
+  }
+  .branch.three { grid-template-columns: repeat(3, 1fr); }
+  .lane {
+    padding: 18px;
+    border-top: 2px solid var(--ink);
+  }
+  .lane-label {
+    width: fit-content;
+    margin: -34px auto 14px;
+    padding: 2px 10px;
+    color: var(--orange);
+    background: var(--page-bg);
+    border: 1px solid var(--line);
+    font-size: 16px;
+  }
+  .lane .node { width: 100%; font-size: 17px; }
+  .return-line {
+    margin: 24px auto 0;
+    padding: 12px 18px;
+    text-align: center;
+    color: var(--teal);
+    border: 2px dashed var(--teal);
+    background: rgba(223,233,230,0.55);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    background: rgba(255,251,242,0.68);
+  }
+  th, td {
+    padding: 13px 15px;
+    text-align: left;
+    vertical-align: top;
+    border: 1px solid rgba(17,17,17,0.24);
+  }
+  th { color: var(--teal); background: rgba(223,233,230,0.65); }
+  td:first-child { color: var(--orange); white-space: nowrap; }
+
+  .code {
+    margin: 22px 0;
+    border: 1px solid rgba(17,17,17,0.24);
+    border-left: 5px solid var(--orange);
+    background: rgba(239,232,215,0.8);
+  }
+  .code-title { padding: 9px 16px; color: #6a4c1b; border-bottom: 1px solid var(--line); }
+  pre { margin: 0; padding: 18px 21px; overflow-x: auto; font-size: 17px; line-height: 1.65; }
+
+  .risk-list { counter-reset: risk; }
+  .risk {
+    counter-increment: risk;
+    display: grid;
+    grid-template-columns: 70px 1fr;
+    gap: 20px;
+    padding: 20px 0;
+    border-top: 1px solid rgba(17,17,17,0.22);
+  }
+  .risk::before { content: counter(risk, decimal-leading-zero); color: var(--orange); font-size: 40px; }
+  .risk:last-child { border-bottom: 1px solid rgba(17,17,17,0.22); }
+  .tag { display: inline-block; padding: 1px 8px; margin-right: 7px; border: 1px solid var(--line); color: var(--orange); font-size: 14px; }
+  .footer { padding: 34px 0; color: var(--muted); border-top: 2px solid var(--ink); font-size: 17px; }
+
+  @media (max-width: 900px) {
+    body { font-size: 17px; }
+    .wrap { width: calc(100vw - 24px); padding-top: 20px; }
+    .section { grid-template-columns: 1fr; gap: 14px; padding: 40px 0; }
+    .num { font-size: 56px; }
+    .ribbon { grid-template-columns: 1fr; }
+    .ribbon .right { text-align: left; }
+    .toc { position: static; }
+    .master-flow { padding: 22px 12px 30px; }
+    .branch, .branch.three { grid-template-columns: 1fr; gap: 34px; }
+    .diamond { width: 96%; clip-path: none; }
+    td:first-child { white-space: normal; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="masthead">
+    <div class="ribbon">
+      <div>BMS Fault Source Review</div>
+      <div class="center">STM32F1 · FreeRTOS · BQ76920</div>
+      <div class="right">当前磁盘代码校准版</div>
+    </div>
+    <div class="kicker">任务调用 · 保护动作 · DEVICE_XREADY恢复</div>
+    <h1>Fault流程分析<br />【1】</h1>
+    <p class="subtitle">把Fault任务入口、100ms轮询、SYS_STAT故障识别、双MOS与均衡保护、DEVICE_XREADY五秒恢复计时、保护配置复核、W1C清除以及下一轮真实读回确认整合为一张完整流程图。</p>
+  </header>
+
+  <nav class="toc">
+    <a href="#judgement">01 总体判断</a>
+    <a href="#call">02 调用入口</a>
+    <a href="#master">03 整体流程图</a>
+    <a href="#timeline">04 时间线</a>
+    <a href="#data">05 状态变量</a>
+    <a href="#gap">06 当前与目标</a>
+    <a href="#risk">07 风险清单</a>
+    <a href="#route">08 建议修改路线</a>
+  </nav>
+
+  <section class="section" id="judgement">
+    <div class="num">01</div>
+    <div>
+      <h2>总体判断</h2>
+      <p class="lead">DEVICE_XREADY的恢复不是“重新初始化整个AFE”，也不是“直接删除软件故障”。它的完整语义是：先保持双MOS与均衡关闭，故障持续5秒后重新校验BQ保护配置；配置可信才向SYS_STAT的XREADY位写1清除；最后必须等下一轮100ms轮询重新读回，确认硬件位真的消失，软件才解除活动故障。</p>
+      <div class="note teal"><strong>一句话：</strong>发现异常 → 立即保护 → 延时观察 → 复核配置 → 尝试清硬件位 → 下一轮读回确认 → 只恢复许可，不自动开启MOS。</div>
+      <div class="note"><strong>当前代码边界：</strong>当前磁盘版本在 <code>bms_fault.c:1389</code> 只判断校验是否为OK；如果是I2C、CRC或VERIFY错误，失败原因尚未送入 <code>BMS_FaultHandleCommResult()</code>。流程图中用“目标补充分支”单独标记。</div>
+    </div>
+  </section>
+
+  <section class="section" id="call">
+    <div class="num">02</div>
+    <div>
+      <h2>函数从哪里被调用</h2>
+      <table>
+        <thead><tr><th>层级</th><th>函数</th><th>作用</th><th>当前行号</th></tr></thead>
+        <tbody>
+          <tr><td>任务入口</td><td><code>BMS_FaultTaskEntry()</code></td><td>建立固定周期循环</td><td><code>bms_fault.c:257</code></td></tr>
+          <tr><td>周期主入口</td><td><code>BMS_FaultPoll()</code></td><td>读取、识别、保护、恢复、重新评级</td><td><code>bms_fault.c:277</code></td></tr>
+          <tr><td>寄存器解析</td><td><code>BMS_FaultParseSysStat()</code></td><td>把SYS_STAT映射为32位故障图</td><td><code>bms_fault.c:383</code></td></tr>
+          <tr><td>动作生成</td><td><code>BMS_FaultBuildAction()</code></td><td>把故障图转换为关闭CHG/DSG/均衡动作</td><td><code>bms_fault.c:554</code></td></tr>
+          <tr><td>硬件保护</td><td><code>BMS_FaultApplyProtection()</code></td><td>执行均衡停止和MOS关闭</td><td><code>bms_fault.c:610</code></td></tr>
+          <tr><td>恢复入口</td><td><code>BMS_FaultProcessRecovery()</code></td><td>判断各类活动故障能否安全释放</td><td><code>bms_fault.c:1329</code></td></tr>
+          <tr><td>连续计时</td><td><code>BMS_FaultReleaseElapsed()</code></td><td>要求条件连续保持5000ms</td><td><code>bms_fault.c:1534</code></td></tr>
+          <tr><td>硬件清除</td><td><code>BMS_FaultClearSysStatBit()</code></td><td>对SYS_STAT执行写1清除</td><td><code>bms_fault.c:1569</code></td></tr>
+        </tbody>
+      </table>
+      <div class="code">
+        <div class="code-title">最外层调度关系</div>
+        <pre>BMS_FaultTaskEntry()
+└─ while(1)
+   ├─ BMS_FaultPoll()
+   └─ vTaskDelayUntil(..., 100ms)</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="master">
+    <div class="num">03</div>
+    <div>
+      <h2>一张图看完整运行逻辑</h2>
+      <div class="master-flow">
+        <div class="flow-title">Fault任务 → XREADY保护 → 五秒恢复 → 下一轮确认</div>
+
+        <div class="node task"><strong>FreeRTOS调度Fault任务</strong><small>BMS_FaultTaskEntry() · 固定周期100ms</small></div>
+        <div class="arrow"></div>
+        <div class="node"><strong>BMS_FaultPoll()</strong><small>检查Mutex并获取BMS_FaultMutex</small></div>
+        <div class="arrow"></div>
+        <div class="diamond">AfeReady是否为true？</div>
+        <div class="branch">
+          <div class="lane">
+            <div class="lane-label">否</div>
+            <div class="node danger">MOS不是确定OFF时<br />BMS_FaultForceSafeOff()</div>
+            <div class="arrow"></div>
+            <div class="node">释放Mutex并结束本轮<br />等待Monitor重新初始化AFE</div>
+          </div>
+          <div class="lane">
+            <div class="lane-label">是</div>
+            <div class="node">读取SYS_STAT<br />读取SYS_CTRL2</div>
+            <div class="arrow"></div>
+            <div class="node">两个寄存器都成功<br />HandleCommResult(OK)</div>
+          </div>
+        </div>
+
+        <div class="arrow"></div>
+        <div class="node"><strong>ParseSysStat(sysStat)</strong><small>SYS_STAT.DEVICE_XREADY → BMS_FAULT_DEVICE_XREADY</small></div>
+        <div class="arrow"></div>
+        <div class="node">更新ActiveFaults<br />并把本轮故障OR进LatchedFaults</div>
+        <div class="arrow"></div>
+        <div class="diamond">ActiveFaults中存在DEVICE_XREADY？</div>
+        <div class="branch">
+          <div class="lane">
+            <div class="lane-label">否</div>
+            <div class="node safe">继续处理其他故障<br />按正常策略计算权限和动作</div>
+          </div>
+          <div class="lane">
+            <div class="lane-label">是</div>
+            <div class="node danger">UpdatePermission()<br />禁止CHG、DSG、Balance</div>
+            <div class="arrow"></div>
+            <div class="node action">BuildAction()<br />CloseCharge=true<br />CloseDischarge=true<br />StopBalance=true</div>
+            <div class="arrow"></div>
+            <div class="node action">ApplyProtection()<br />停止均衡并关闭双MOS</div>
+          </div>
+        </div>
+
+        <div class="arrow"></div>
+        <div class="node task"><strong>BMS_FaultProcessRecovery()</strong><small>复制ActiveFaults快照到局部变量active</small></div>
+        <div class="arrow"></div>
+        <div class="diamond">active中仍有DEVICE_XREADY？</div>
+        <div class="branch">
+          <div class="lane">
+            <div class="lane-label">否</div>
+            <div class="node safe">ReleaseElapsed(false)<br />取消Device恢复计时</div>
+          </div>
+          <div class="lane">
+            <div class="lane-label">是</div>
+            <div class="node">ReleaseElapsed(true)<br />首次记录DeviceReleaseStart</div>
+            <div class="arrow"></div>
+            <div class="diamond">连续达到5000ms？</div>
+          </div>
+        </div>
+
+        <div class="arrow"></div>
+        <div class="node"><strong>VerifyProtectionConfig()</strong><small>重新读取并比对SYS_CTRL1/2、PROTECT1/2/3、OV_TRIP、UV_TRIP、CC_CFG</small></div>
+        <div class="arrow"></div>
+        <div class="diamond">verifyResult是什么？</div>
+        <div class="branch">
+          <div class="lane">
+            <div class="lane-label">BQ_RESULT_OK</div>
+            <div class="node safe">配置可信<br />ClearSysStatBit(DEVICE_XREADY)</div>
+            <div class="arrow"></div>
+            <div class="node">向SYS_STAT的XREADY位写1<br />本轮不直接清ActiveFaults</div>
+          </div>
+          <div class="lane">
+            <div class="lane-label">失败</div>
+            <div class="node danger">当前代码：不清XREADY<br />结束本次恢复尝试</div>
+            <div class="arrow"></div>
+            <div class="node target">目标补充：HandleCommResult()<br />区分I2C / CRC / VERIFY</div>
+          </div>
+        </div>
+
+        <div class="arrow"></div>
+        <div class="node">DeviceReleaseTiming=false<br />本轮计算FaultLevel并释放Mutex</div>
+        <div class="return-line">↻ vTaskDelayUntil保持100ms节拍，进入下一轮BMS_FaultPoll()</div>
+        <div class="arrow"></div>
+        <div class="diamond">下一轮SYS_STAT中XREADY是否为0？</div>
+        <div class="branch">
+          <div class="lane">
+            <div class="lane-label">已经为0</div>
+            <div class="node safe">刷新AFE故障区后<br />ActiveFaults清除XREADY</div>
+            <div class="arrow"></div>
+            <div class="node safe">重新计算权限<br />但不会自动打开CHG/DSG</div>
+          </div>
+          <div class="lane">
+            <div class="lane-label">仍然为1</div>
+            <div class="node danger">保持CRITICAL和安全关断<br />重新开始下一轮5秒计时</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="timeline">
+    <div class="num">04</div>
+    <div>
+      <h2>按时间看一次完整恢复</h2>
+      <table>
+        <thead><tr><th>时间</th><th>运行内容</th><th>关键状态</th></tr></thead>
+        <tbody>
+          <tr><td>0.0s</td><td>读取到SYS_STAT.DEVICE_XREADY=1，生成保护动作</td><td>双MOS和均衡关闭，FaultLevel=CRITICAL</td></tr>
+          <tr><td>0.0s</td><td>第一次进入ReleaseElapsed(true)</td><td>DeviceReleaseTiming=true，记录开始Tick</td></tr>
+          <tr><td>0.1～4.9s</td><td>每100ms再次检查XREADY</td><td>继续保护，尚未达到释放延时</td></tr>
+          <tr><td>5.0s</td><td>调用VerifyProtectionConfig()</td><td>配置正确才允许尝试写1清XREADY</td></tr>
+          <tr><td>5.1s</td><td>下一轮重新读取SYS_STAT</td><td>只有读回XREADY=0，ActiveFaults才真正解除</td></tr>
+        </tbody>
+      </table>
+      <div class="note">这5秒不是“系统已经健康并稳定5秒”，而是“DEVICE_XREADY持续存在5秒后再做一次恢复尝试”。当前源码注释建议改成这句话。</div>
+    </div>
+  </section>
+
+  <section class="section" id="data">
+    <div class="num">05</div>
+    <div>
+      <h2>流程中的结构体和变量</h2>
+      <table>
+        <thead><tr><th>成员</th><th>流程中的意义</th></tr></thead>
+        <tbody>
+          <tr><td><code>Status.ActiveFaults</code></td><td>当前真实活动故障；每轮依据最新SYS_STAT刷新AFE部分。</td></tr>
+          <tr><td><code>Status.LatchedFaults</code></td><td>记录曾经发生过的XREADY，即使活动故障恢复也保留历史。</td></tr>
+          <tr><td><code>Status.FaultLevel</code></td><td>XREADY属于CRITICAL；本轮保护和恢复结束后重新计算。</td></tr>
+          <tr><td><code>Status.LastCommResult</code></td><td>记录最近关键通信结果；目标修改中保存XREADY复核失败原因。</td></tr>
+          <tr><td><code>DeviceReleaseTiming</code></td><td>表示DEVICE_XREADY是否正在进行连续5秒计时。</td></tr>
+          <tr><td><code>DeviceReleaseStart</code></td><td>第一次满足计时条件时的FreeRTOS Tick。</td></tr>
+          <tr><td><code>AfeReady</code></td><td>上电初始化可信标志；它与运行中出现的DEVICE_XREADY不是同一个故障概念。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section" id="gap">
+    <div class="num">06</div>
+    <div>
+      <h2>当前代码与目标修改</h2>
+      <div class="code">
+        <div class="code-title">当前磁盘代码 · bms_fault.c:1389</div>
+        <pre>if(BQ769x0_VerifyProtectionConfig() == BQ_RESULT_OK)
+{
+    BMS_FaultClearSysStatBit(BQ_SYS_STAT_DEVICE_XREADY);
+}
+
+/* 失败原因没有进入通信结果处理 */</pre>
+      </div>
+      <div class="code">
+        <div class="code-title">建议目标逻辑</div>
+        <pre>verifyResult = BQ769x0_VerifyProtectionConfig();
+
+if(verifyResult == BQ_RESULT_OK)
+{
+    BMS_FaultClearSysStatBit(BQ_SYS_STAT_DEVICE_XREADY);
+}
+else
+{
+    BMS_FaultHandleCommResult(verifyResult);
+}</pre>
+      </div>
+      <p>目标修改不负责重新写配置，也不会强行恢复XREADY。它只负责保留并分类“本次恢复为何失败”，方便Fault状态、错误计数和后续CAN上位机正确解释故障。</p>
+    </div>
+  </section>
+
+  <section class="section" id="risk">
+    <div class="num">07</div>
+    <div>
+      <h2>风险清单</h2>
+      <div class="risk-list">
+        <div class="risk"><div><span class="tag">当前缺口</span><strong>复核失败原因被丢弃</strong><p>I2C、CRC和配置不一致都会表现成“XREADY一直恢复不了”，不利于实板定位。</p></div></div>
+        <div class="risk"><div><span class="tag">注释偏差</span><strong>“稳定5秒”容易被误解</strong><p>当前条件只检查XREADY仍在活动，并不是健康状态连续稳定5秒。</p></div></div>
+        <div class="risk"><div><span class="tag">验证重点</span><strong>写1清除不等于已经恢复</strong><p>必须保留下一轮真实读回确认，不能在清除函数成功后立即删除ActiveFaults。</p></div></div>
+        <div class="risk"><div><span class="tag">安全边界</span><strong>恢复许可不等于自动开MOS</strong><p>XREADY消失后只重新计算ChargeAllowed/DischargeAllowed，MOS仍应由业务命令显式开启。</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="route">
+    <div class="num">08</div>
+    <div>
+      <h2>建议修改路线</h2>
+      <table>
+        <thead><tr><th>优先级</th><th>动作</th><th>验收方式</th></tr></thead>
+        <tbody>
+          <tr><td>P0</td><td>在ProcessRecovery中保存verifyResult，并让失败结果进入HandleCommResult。</td><td>分别注入I2C、CRC、VERIFY错误，检查LastCommResult和故障位图。</td></tr>
+          <tr><td>P0</td><td>保留“下一轮SYS_STAT读回才清ActiveFaults”的机制。</td><td>模拟W1C写成功但XREADY再次置位，确认仍保持保护。</td></tr>
+          <tr><td>P1</td><td>把注释改为“XREADY持续存在5秒后尝试恢复”。</td><td>代码说明与实际condition一致。</td></tr>
+          <tr><td>P1</td><td>Keil ARMCC 5.06完整Rebuild。</td><td>0 Error、0 Warning，并检查Fault任务栈余量。</td></tr>
+        </tbody>
+      </table>
+      <div class="note teal">推荐实板顺序：先用调试变量手工模拟ActiveFaults/XREADY路径，再进行I2C断线测试，最后才验证真实DEVICE_XREADY硬件场景。</div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <p>生成日期：2026-08-05</p>
+    <p>源码路径：D:\Document\2026年项目\BMS-自己\代码\BMS_V3.0 - 副本\BMS\Core\bms_fault.c</p>
+    <p>样式：暖黄色工程纸、淡网格、宋体中文、Times New Roman英文与数字；单张整体流程图采用当前逻辑与目标修改分色标注。</p>
+  </footer>
+</main>
+</body>
+</html>

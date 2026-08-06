@@ -8,9 +8,10 @@
 
 void BMS_Hal_ControlWakeUp(void);
 void BMS_Hal_ControlSleep(void);
-void BMS_Hal_ControlDischarge(BMS_StateTypedef state);
-void BMS_Hal_ControlCharge(BMS_StateTypedef state);
-void BMS_Hal_ControlCellBalance(BQ769X0_CellIndexTypedef cellIndex,BMS_StateTypedef state);
+BQ769X0_ResultTypedef BMS_Hal_ControlDischarge(BMS_StateTypedef state);
+BQ769X0_ResultTypedef BMS_Hal_ControlCharge(BMS_StateTypedef state);
+BQ769X0_ResultTypedef BMS_Hal_ForceBothMosOff(void);
+BQ769X0_ResultTypedef BMS_Hal_ControlCellBalance(BQ769X0_CellIndexTypedef cellIndex,BMS_StateTypedef state);
 
 #endif
 

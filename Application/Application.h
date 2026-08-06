@@ -9,6 +9,7 @@
 #include "bms_hal_monitor.h"
 #include "bms_monitor.h"
 #include "bms_analysis.h"
+#include "bms_fault.h"
 
 
 void App_freeRtos_Start(void);
