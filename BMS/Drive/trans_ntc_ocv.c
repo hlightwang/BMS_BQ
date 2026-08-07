@@ -130,13 +130,12 @@ float Com_BQ769_VolToSoc(uint16_t fVol)
         return 100.0f;
     }
 
-    // 顺序查表定位区间
-    uint8_t index = 0;
-    while (fVol > SocOcvTab[index])
+    // 边界已经提前处理，所以这里可以直接从1开始搜索，避免出现index-1越界的情况
+    uint8_t index = 1u;
+    while ((fVol > SocOcvTab[index]) && (index < 100u))
     {
         index++;
     }
     // 区间内线性插值计算SOC
-    float soc = (index - 1) + (fVol - SocOcvTab[index - 1]) * 1.0f / (SocOcvTab[index] - SocOcvTab[index - 1]);
-    return soc;
+    return (float)(index - 1u) + ((float)fVol - (float)SocOcvTab[index - 1u]) / ((float)SocOcvTab[index] - (float)SocOcvTab[index - 1u]);
 }

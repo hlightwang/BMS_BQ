@@ -61,7 +61,7 @@ void BMS_INFO_SendData(void)
     BMS_FaultStatusTypedef faultStatus = {0};
 
     /* total voltage: uint16, x100, 0.01V */
-    uint16_t totalVolt = (uint16_t)(BQ769_SampleData.BatteryVoltage * 100.0f);
+    uint16_t totalVolt = (uint16_t)(BMS_MonitorData.BatteryVoltage * 100.0f);
     d[0] = (uint8_t)(totalVolt & 0xFFu);
     d[1] = (uint8_t)(totalVolt >> 8u);
 
@@ -77,7 +77,7 @@ void BMS_INFO_SendData(void)
 
     /* SOC: uint16 x100, 0.01% */
     uint8_t socMode = (Count > 200u) ? 1u : 0u;
-    float socPercent = (socMode == 0u) ? BMS_AnalysisData.SOCMin : BMS_AnalysisData.SOC0;
+    float socPercent = BMS_AnalysisData.SOC;
     if (socPercent < 0.0f)   socPercent = 0.0f;
     if (socPercent > 100.0f) socPercent = 100.0f;
     uint16_t soc = (uint16_t)(socPercent * 100.0f);
@@ -93,7 +93,7 @@ void BMS_INFO_SendData(void)
     d[21] = (uint8_t)(balFlags >> 8u);
 
     /* current: int16, unit 1mA */
-    float currentMa = BQ769_SampleData.OutputCurrent * 1000.0f;
+    float currentMa = BMS_MonitorData.OutputCurrent * 1000.0f;
     if (currentMa > 32767.0f)  currentMa = 32767.0f;
     if (currentMa < -32768.0f) currentMa = -32768.0f;
     int16_t current = (int16_t)currentMa;
@@ -101,7 +101,7 @@ void BMS_INFO_SendData(void)
     d[23] = (uint8_t)((uint16_t)current >> 8u);
 
     /* temperature: int16 x10, 0.1 degC */
-    int16_t temp = (int16_t)(BQ769_SampleData.TsxTemperature[0] * 10.0f);
+    int16_t temp = (int16_t)(BMS_MonitorData.CellTemp[0] * 10.0f);
     d[24] = (uint8_t)((uint16_t)temp & 0xFFu);
     d[25] = (uint8_t)((uint16_t)temp >> 8u);
 

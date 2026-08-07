@@ -130,7 +130,7 @@ void Soc_task(void *pvParameters)
         float sum_soc = 0;
         for (uint8_t i = 0; i < 5; i++)
         {
-            sum_soc += Com_BQ769_VolToSoc(BQ769_SampleData.CellVoltage[i] * 1000);
+            sum_soc += Com_BQ769_VolToSoc(BMS_MonitorData.PrimaryCellVoltage[i] * 1000.0f);
         }
         bat_soc = sum_soc / 5;
         printf("bat_soc = %.2f\r\n", bat_soc);

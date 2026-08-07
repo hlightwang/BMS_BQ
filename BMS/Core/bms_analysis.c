@@ -2,9 +2,14 @@
 
 #define BMS_DBG_TAG "Analysis"
 
+/* SOC 积分参数 */
+#define BMS_SOC_CURRENT_OFFSET_A  0.0f      /* 电流偏移校准(A) */
+#define BMS_SOC_CURRENT_DEADBAND_A  0.002f  /* 电流死区(A) */
+
 BMS_AnalysisDataTypedef BMS_AnalysisData =
 {
-    .CapacityRated_MA = BMS_BATTERY_CAPACITY_MA,
+    .CapacityRatedInit = BMS_BATTERY_CAPACITY_MA,
+    .CapacityRatedChange = BMS_BATTERY_CAPACITY_MA,
 };
 
 static void BMS_AnalysisSimple(void);
@@ -13,7 +18,7 @@ static void BMS_AnalysisSocCheck(float dt_sec);
 
 static void BMS_AnalysisOcvToSoc(void);
 static void BMS_AnalysisTempCal(void);
-static void BMS_AnalysisAHToSOC(void);
+static void BMS_AnalysisAHToSOC(float dt_sec);
 
 uint32_t Count = 0;
 bool Flag = 0;
@@ -21,22 +26,13 @@ bool Flag = 0;
 float  CapRate= 0.0;
 float  SocRate = 0.0;
 
-/* 数据读取保护
-每100ms唤醒
-    ↓
-读取AfeReady
-    ↓
-AfeReady=false？
- ┌──────┴──────┐
-是             否
-↓              ↓
-不分析         计算真实dt
-重置积分基准   执行数据分析和SOC积分
-    └──────┬──────┘
-           ↓
-  vTaskDelayUntil保持100ms周期
-*/
-//数据分析任务入口
+/**
+ * @brief 数据分析任务入口
+ * @note 周期100ms运行
+ *        读取AFE芯片状态标志
+ *        AFE未就绪：只刷新时间戳，不执行SOC积分运算
+ *        AFE就绪：计算两次任务间隔dt，执行电压解析、容量校准、SOC计算
+ */
 void BMS_AnalysisTaskEntry(void *pvParameters)
 {
     TickType_t lastWakeTime;
@@ -53,7 +49,7 @@ void BMS_AnalysisTaskEntry(void *pvParameters)
 
     while (1)
     {
-        /* 读取Fault状态，判断AFE是否已经初始化成功 */
+        /* 获取故障状态，判断AFE采集是否初始化成功 */
         BMS_FaultGetStatus(&faultStatus);
         currentTick = xTaskGetTickCount();
         if(faultStatus.AfeReady == true)
@@ -63,33 +59,29 @@ void BMS_AnalysisTaskEntry(void *pvParameters)
 
             BMS_AnalysisSimple();
             BMS_AnalysisCalCap();
-            BMS_AnalysisSocCheck(dt_sec);            
+            BMS_AnalysisSocCheck(dt_sec);
         }
         else
         {
             /*
-             * AFE未初始化成功时不进行数据分析。
-             *
-             * 同时重置积分时间基准，防止AFE恢复后把等待的5秒
-             * 一次性作为dt_sec积分，造成SOC突然跳变。
+             * AFE没有初始化就绪的时候不做电流积分
+             * 同步刷新积分计时戳，防止AFE长时间等待之后产生过大dt，造成SOC突变
              */
             lastIntegralTick = currentTick;
         }
-        /*
-         * 无论AFE是否准备好，任务仍保持100ms固定调度周期。
-         */
+        /* 固定100ms周期调度任务 */
         vTaskDelayUntil(&lastWakeTime,pdMS_TO_TICKS(100u));
     }
 }
 
 /**
- * @brief 简单数据分析
- * @note 压差、平均电压、最大最小单体电压实时计算
+ * @brief 基础数据分析
+ * @note 压差、平均单体电压、最大最小单体电压、实时功率计算
  */
 static void BMS_AnalysisSimple(void)
 {
     uint8_t i;
-    //压差
+    //单体压差
     BMS_AnalysisData.MaxVoltageDifference =
     BMS_MonitorData.ProcessCellVoltage[BQ_CELL_NUM-1].CellVoltage - BMS_MonitorData.ProcessCellVoltage[0].CellVoltage;
 
@@ -100,23 +92,23 @@ static void BMS_AnalysisSimple(void)
     }
     BMS_AnalysisData.AverageVoltage /= BQ_CELL_NUM;
 
-    //单体最大最小电压
+    //单体最高、最低电压
     BMS_AnalysisData.CellVoltMax = BMS_MonitorData.ProcessCellVoltage[BQ_CELL_NUM-1].CellVoltage;
     BMS_AnalysisData.CellVoltMin = BMS_MonitorData.ProcessCellVoltage[0].CellVoltage;
 
     //实时功率
-    BMS_AnalysisData.PowerReal = BQ769_SampleData.BatteryVoltage * BQ769_SampleData.OutputCurrent;
+    BMS_AnalysisData.PowerReal = BMS_MonitorData.BatteryVoltage * BMS_MonitorData.OutputCurrent;
 
     //BMS_INFO("压差 = %.4fV", BMS_AnalysisData.MaxVoltageDifference);
-    //BMS_INFO("平均电压 = %.4fV", BMS_AnalysisData.AverageVoltage);
-    //BMS_INFO("最高电压 = %.4fV", BMS_AnalysisData.CellVoltMax);
-    //BMS_INFO("最低电压 = %.4fV", BMS_AnalysisData.CellVoltMin);
+    //BMS_INFO("平均单体电压 = %.4fV", BMS_AnalysisData.AverageVoltage);
+    //BMS_INFO("最高单体电压 = %.4fV", BMS_AnalysisData.CellVoltMax);
+    //BMS_INFO("最低单体电压 = %.4fV", BMS_AnalysisData.CellVoltMin);
     //BMS_INFO("实时功率 = %.4fW", BMS_AnalysisData.PowerReal);
 }
 
 /**
- * @brief 容量温度校准
- * @note 根据实际温度进行校准
+ * @brief 电池容量温度校准入口
+ * @note 根据当前电芯温度修正可用容量
  */
 static void BMS_AnalysisCalCap(void)
 {
@@ -124,56 +116,115 @@ static void BMS_AnalysisCalCap(void)
 }
 
 /**
- * @brief SOC计算与校验
- * @note 根据开路电压和动态安时计算
+ * @brief SOC计算调度
+ * @note 前期依靠开路电压测量OC；定时之后切换为安时积分SOC
  */
 static void BMS_AnalysisSocCheck(float dt_sec)
 {
-    /*
-     * 当前电流单位：A
-     * 乘1000转换成mA
-     * deltaTimeSecond/3600转换成小时
-     * 最终CapRate单位：mAh
-     */
-    //容量变化mAH
-    CapRate = (BQ769_SampleData.OutputCurrent * 1000.0f) * dt_sec/3600.0f;
-    //SOC变化率 %/s
-    SocRate = BQ769_SampleData.OutputCurrent * 1000.0f / 3600.0f / BMS_AnalysisData.CapacityRated_MA * 100.0f;
     Count++;
     if(Count > 200)
     {
-        BMS_AnalysisAHToSOC();
-        BMS_INFO("安时积分SOC:%.4f",BMS_AnalysisData.SOC0);
+        BMS_AnalysisAHToSOC(dt_sec);
+        BMS_INFO("安时积分SOC:%.4f",BMS_AnalysisData.SOCAh);
     }
     else
     {
         BMS_AnalysisOcvToSoc();
-        BMS_INFO("开路电压SOC:%.4f",BMS_AnalysisData.SOCMin);
+        BMS_INFO("开路电压OC:%.4f",BMS_AnalysisData.SOCOcv);
     }
 
     //BMS_INFO("剩余容量%.4fAH",BMS_AnalysisData.CapacityRemain);
     //BMS_INFO("额定容量%.4fAH",BMS_AnalysisData.CapacityRated);
     //BMS_INFO("当前容量变化速率:%.7fmAH",CapRate);
-    //BMS_INFO("当前SOC变化率:%.7f%%/s",SocRate);
+    //BMS_INFO("当前SOC变化速率:%.7f%%/s",SocRate);
 }
 
+/**
+ * @brief 开路电压查表获取初始SOC
+ */
 static void BMS_AnalysisOcvToSoc(void)
 {
-    //最低单体电压映射开路SOC
-    BMS_AnalysisData.SOCMin = Com_BQ769_VolToSoc(BMS_MonitorData.ProcessCellVoltage[0].CellVoltage * 1000);
-    //BMS_INFO("电压开路SOC = %.2f%%",BMS_AnalysisData.SOCMin);
+    //最低单体电压映射开路OC
+    BMS_AnalysisData.SOCOcv = Com_BQ769_VolToSoc(BMS_MonitorData.ProcessCellVoltage[0].CellVoltage * 1000);
+    BMS_AnalysisData.SOC = BMS_AnalysisData.SOCOcv;
+    //BMS_INFO("低压开路OC = %.2f%%",BMS_AnalysisData.SOCMin);
 }
 
-//温度容量校准
+/**
+ * @brief 安时积分SOC运算
+ * @note 任务周期100ms
+ * @note 休眠模式采用OCV?SOC；充电、放电、带载运行开启安时积分
+ */
+static void BMS_AnalysisAHToSOC(float dt_sec)
+{
+    float correctedCurrentA;
+    /*
+     * 电流偏移补偿
+     * 电流大于0：充电
+     * 电流小于0：放电
+     */
+    correctedCurrentA = BMS_MonitorData.OutputCurrent - BMS_SOC_CURRENT_OFFSET_A;
+    /* 电流死区过滤 */
+    if(correctedCurrentA >= -BMS_SOC_CURRENT_DEADBAND_A && correctedCurrentA <= BMS_SOC_CURRENT_DEADBAND_A)
+    {
+        correctedCurrentA = 0.0f;
+    }
+
+    /*
+     * 当前电流单位A
+     * ×1000转为mA
+     * dt_sec / 3600 转为小时
+     * CapRate单位 mAh
+     */
+    //容量变化量(mAh)，由本次采样周期内的实际电流积分得出
+    CapRate = (correctedCurrentA * 1000.0f) * dt_sec/3600.0f;
+    //SOC变化速率 %/s
+    SocRate = correctedCurrentA * 1000.0f / 3600.0f / BMS_AnalysisData.CapacityRatedInit * 100.0f;
+
+    if(Flag == false)
+    {
+        //第一次启动积分，初始化剩余容量
+        BMS_AnalysisData.CapacityRemainMAh = BMS_AnalysisData.CapacityRatedInit * BMS_AnalysisData.SOCOcv / 100.0f;
+        BMS_AnalysisData.SOCAh = BMS_AnalysisData.SOCOcv;
+        Flag = true;
+    }
+
+    /**
+     * 累加周期容量变化
+     *
+     * 电流A ×1000 = mA
+     * dt_sec ÷3600 = 小时
+     * 得到积分单位 mAh
+     */
+    //充电时电流>0，放电时电流<0
+    BMS_AnalysisData.CapacityRemainMAh += CapRate;
+
+    //容量上下限钳位
+    if(BMS_AnalysisData.CapacityRemainMAh > BMS_AnalysisData.CapacityRatedInit)
+    {
+        BMS_AnalysisData.CapacityRemainMAh = BMS_AnalysisData.CapacityRatedInit;
+    }
+    else if(BMS_AnalysisData.CapacityRemainMAh < 0.0f)
+    {
+        BMS_AnalysisData.CapacityRemainMAh = 0.0f;
+    }
+
+    BMS_AnalysisData.SOCAh = (BMS_AnalysisData.CapacityRemainMAh / BMS_AnalysisData.CapacityRatedInit) * 100.0f;
+    BMS_AnalysisData.SOC = BMS_AnalysisData.SOCAh;
+}
+
+/**
+ * @brief 电芯温度?可用容量校准
+ */
 static void BMS_AnalysisTempCal(void)
 {
     static float LastTemp = 0;
     uint8_t Ratio;
     uint16_t RateTemp;
-    //温度值转为0.1度精度
+    //温度数值放大，分辨率0.1℃
     float Temp = BMS_MonitorData.CellTemp[0] * 10;
 
-    //判断温度变化超过1度则执行一次校准
+    //温度变化超过1℃才执行一次容量校准
     if((Temp - LastTemp)>1.0f || (Temp - LastTemp)<-1.0f)
     {
         LastTemp = Temp;
@@ -183,7 +234,7 @@ static void BMS_AnalysisTempCal(void)
         return;
     }
 
-    //温度校准系数
+    //温度修正系数分级
     if(Temp >= 25.0f)
     {
         Ratio = 1;
@@ -196,47 +247,17 @@ static void BMS_AnalysisTempCal(void)
     {
         Ratio = 3;
     }
-    else if(Temp >= -20.0f && Temp < 0.0f)  //原注释温度区间<10改为<0
+    else if(Temp >= -20.0f && Temp < 0.0f)
     {
         Ratio = 4;
     }
     else
     {
-        Ratio = 4; //低于-20度处理
+        Ratio = 4; //低于?20℃档位
     }
 
     RateTemp = 1000 + Ratio*(Temp - 250)/10;
 
-    //实际可用容量 mAH
-    BMS_AnalysisData.CapacityReal = BMS_AnalysisData.CapacityRated_MA * RateTemp / 1000;
-    //剩余容量 mAH
-    BMS_AnalysisData.CapacityRemain = BMS_AnalysisData.CapacityReal * BMS_AnalysisData.SOCMin;
-}
-
-/**
- * @brief 安时积分SOC
- * @note 调用周期1s
- * @note 休眠模式使用开路OCV，充电/放电/待机状态使用安时积分
- */
-//安时积分 调用周期0.1s
-//sleep模式-> OCV计算       充电/放电/待机 -> 安时积分
-static void BMS_AnalysisAHToSOC(void)
-{
-    if(Flag == false)
-    {
-        //第一次初始化剩余容量
-        BMS_AnalysisData.CapacityRemain = BMS_AnalysisData.CapacityRated_MA * BMS_AnalysisData.SOCMin;
-        BMS_AnalysisData.SOC0 = BMS_AnalysisData.SOCMin;
-        Flag = true;
-    }
-    /*
-     * 计算本周期容量变化：
-     *
-     * 电流A × 1000 = mA
-     * dt_sec ÷ 3600 = 小时
-     * 最终单位为mAh
-     */
-    //放电时Current<0，充电时Current>0
-    BMS_AnalysisData.CapacityRemain += CapRate;
-    BMS_AnalysisData.SOC0 = BMS_AnalysisData.CapacityRemain / BMS_AnalysisData.CapacityRated_MA;
+    //修正之后的实际可用容量 mAH
+    BMS_AnalysisData.CapacityRatedChange = BMS_AnalysisData.CapacityRatedInit * RateTemp / 1000;
 }

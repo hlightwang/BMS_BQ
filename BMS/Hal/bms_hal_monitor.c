@@ -18,46 +18,59 @@ static int compaer_cell(void *e1, void *e2)
 
 /**
  * @brief  获取全部单体电芯电压
- * @note   SampleData:原始采样数据
- * @note   ProcessCellVoltage:排序处理后的数据
+ * @note PrimaryCellVoltage:按物理编号保存的单体电压
+ * @note ProcessCellVoltage:按电压从低到高排序的数据
  */
 void BMS_HAL_MonitorGetAllCellVoltage(void)
 {
-    // 原始数据由BQ769芯片读取，存放在BQ769_SampleData.CellVoltage数组内
-    BQ769x0_GetAllCellVoltage();
-
-    // 拷贝原始Cell数据到处理数组
-    for(uint8_t i = 0; i < BQ_CELL_NUM; i++)
+    uint8_t i;
+    float cellVoltage[BQ_CELL_NUM];
+    if(BQ769x0_GetAllCellVoltage(cellVoltage) != BQ_RESULT_OK)
     {
-        BMS_MonitorData.PrimaryCellVoltage[i] = BQ769_SampleData.CellVoltage[i];
-        BMS_MonitorData.ProcessCellVoltage[i].CellVoltage = BQ769_SampleData.CellVoltage[i];
-        BMS_MonitorData.ProcessCellVoltage[i].CellNumber = i;  // 记录原始电芯编号
+        // 读取失败，不修改旧的有效数据
+        return;
     }
-
-    // 通过冒泡排序完成电压从小到大排序
-    BubbleSort(BMS_MonitorData.ProcessCellVoltage, BQ_CELL_NUM, sizeof(BMS_ProcessCellDataTypedef), compaer_cell);
+    for(i = 0u; i < BQ_CELL_NUM; i++)
+    {
+        BMS_MonitorData.PrimaryCellVoltage[i] = cellVoltage[i];
+        BMS_MonitorData.ProcessCellVoltage[i].CellVoltage = cellVoltage[i];
+        BMS_MonitorData.ProcessCellVoltage[i].CellNumber = i;
+    }
+    BubbleSort(BMS_MonitorData.ProcessCellVoltage,BQ_CELL_NUM,sizeof(BMS_ProcessCellDataTypedef),compaer_cell);
 }
-
 /**
  * @brief  获取整包总电压
  */
 void BMS_HAL_MonitorGetBatteryVoltage(void)
 {
-    BQ769_SampleData.BatteryVoltage = BQ769x0_GetBatteryVoltage();
-}
+    float batteryVoltage;
 
+    if(BQ769x0_GetBatteryVoltage(&batteryVoltage) == BQ_RESULT_OK)
+    {
+        BMS_MonitorData.BatteryVoltage = batteryVoltage;
+    }
+}
 /**
  * @brief  获取电芯温度
  */
 void BMS_HAL_MonitorGetTemperature(void)
 {
-    BQ769_SampleData.TsxTemperature[0] = BQ769x0_GetTemperature();
-}
+    float temperature;
 
+    if(BQ769x0_GetTemperature(&temperature) == BQ_RESULT_OK)
+    {
+        BMS_MonitorData.CellTemp[0] = temperature;
+    }
+}
 /**
  * @brief  获取回路输出电流
  */
 void BMS_HAL_MonitorGetOutputCurrent(void)
 {
-    BQ769_SampleData.OutputCurrent = BQ769x0_GetOutputCurrent();
+    float outputCurrent;
+
+    if(BQ769x0_GetOutputCurrent(&outputCurrent) == BQ_RESULT_OK)
+    {
+        BMS_MonitorData.OutputCurrent = outputCurrent;
+    }
 }

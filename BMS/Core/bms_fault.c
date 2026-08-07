@@ -1598,7 +1598,7 @@ static bool BMS_FaultLoadRemoved(void)
         return false;
     }
 
-    current = BQ769_SampleData.OutputCurrent;
+    current = BMS_MonitorData.OutputCurrent;
 
     //没有负载+电流足够小，判断为负载移除，返回true
     return (loadPresent == false) && (current >= -0.10f) && (current <= 0.10f);
