@@ -124,6 +124,16 @@ static void BMS_AnalysisSocCheck(float dt_sec)
     Count++;
     if(Count > 200)
     {
+        /*
+         * 第一次进入安时积分，
+         * 使用最新OCV结果初始化积分起点。
+         */
+        if(Flag == false)
+        {
+            BMS_AnalysisData.CapacityRemainMAh = BMS_AnalysisData.CapacityRatedInit * BMS_AnalysisData.SOCOcv / 100.0f;
+            BMS_AnalysisData.SOCAh = BMS_AnalysisData.SOCOcv;
+            Flag = true;
+        }
         BMS_AnalysisAHToSOC(dt_sec);
         BMS_INFO("安时积分SOC:%.4f",BMS_AnalysisData.SOCAh);
     }
@@ -131,6 +141,14 @@ static void BMS_AnalysisSocCheck(float dt_sec)
     {
         BMS_AnalysisOcvToSoc();
         BMS_INFO("开路电压OC:%.4f",BMS_AnalysisData.SOCOcv);
+        /*
+         * 如果此前运行过安时积分，
+         * 下一次进入安时积分时重新使用OCV初始化。
+         */
+        if(Flag == true)
+        {
+            Flag = false;
+        }
     }
 
     //BMS_INFO("剩余容量%.4fAH",BMS_AnalysisData.CapacityRemain);
@@ -154,17 +172,28 @@ static void BMS_AnalysisOcvToSoc(void)
  * @brief 安时积分SOC运算
  * @note 任务周期100ms
  * @note 休眠模式采用OCV?SOC；充电、放电、带载运行开启安时积分
+ * @note 流程逻辑：
+Monitor采样
+   ↓
+取得温度和电流
+   ↓
+温度计算当前有效容量
+   ↓
+电流计算本周期充放电量
+   ↓
+充放电量换算成本周期SOC变化量
+   ↓
+累加到原来的SOC
+   ↓
+SOC限制在0%～100%
  */
 static void BMS_AnalysisAHToSOC(float dt_sec)
 {
     float correctedCurrentA;
-    /*
-     * 电流偏移补偿
-     * 电流大于0：充电
-     * 电流小于0：放电
-     */
+    float deltaSoc; //表示本次任务周期产生的SOC变化量。
+    //电流偏移补偿
     correctedCurrentA = BMS_MonitorData.OutputCurrent - BMS_SOC_CURRENT_OFFSET_A;
-    /* 电流死区过滤 */
+    //电流死区过滤
     if(correctedCurrentA >= -BMS_SOC_CURRENT_DEADBAND_A && correctedCurrentA <= BMS_SOC_CURRENT_DEADBAND_A)
     {
         correctedCurrentA = 0.0f;
@@ -176,18 +205,33 @@ static void BMS_AnalysisAHToSOC(float dt_sec)
      * dt_sec / 3600 转为小时
      * CapRate单位 mAh
      */
+
     //容量变化量(mAh)，由本次采样周期内的实际电流积分得出
     CapRate = (correctedCurrentA * 1000.0f) * dt_sec/3600.0f;
-    //SOC变化速率 %/s
-    SocRate = correctedCurrentA * 1000.0f / 3600.0f / BMS_AnalysisData.CapacityRatedInit * 100.0f;
-
-    if(Flag == false)
+    //避免后面出现除0
+    if(BMS_AnalysisData.CapacityRatedChange <= 0.0f)
     {
-        //第一次启动积分，初始化剩余容量
-        BMS_AnalysisData.CapacityRemainMAh = BMS_AnalysisData.CapacityRatedInit * BMS_AnalysisData.SOCOcv / 100.0f;
-        BMS_AnalysisData.SOCAh = BMS_AnalysisData.SOCOcv;
-        Flag = true;
+        BMS_ERROR("容量值为零，无法计算SOC");
+        return;
     }
+/*逻辑：
+ * 温度下降
+   ↓
+CapacityRatedChange变小
+   ↓
+SOC不会立刻从50%跳到其他值
+   ↓
+之后相同放电量产生更大的deltaSoc
+   ↓
+低温下SOC下降得更快
+
+温度变化不直接修改历史SOC
+温度只影响当前及后续的SOC积分斜率
+ */
+    //计算本周期SOC变化量
+    deltaSoc = CapRate / BMS_AnalysisData.CapacityRatedChange * 100.0f;
+    //计算SOC变化速率 %/s
+    SocRate = correctedCurrentA * 1000.0f / 3600.0f / BMS_AnalysisData.CapacityRatedChange  * 100.0f;
 
     /**
      * 累加周期容量变化
@@ -198,6 +242,8 @@ static void BMS_AnalysisAHToSOC(float dt_sec)
      */
     //充电时电流>0，放电时电流<0
     BMS_AnalysisData.CapacityRemainMAh += CapRate;
+    //SOC变化量累加
+    BMS_AnalysisData.SOCAh += deltaSoc;
 
     //容量上下限钳位
     if(BMS_AnalysisData.CapacityRemainMAh > BMS_AnalysisData.CapacityRatedInit)
@@ -208,8 +254,17 @@ static void BMS_AnalysisAHToSOC(float dt_sec)
     {
         BMS_AnalysisData.CapacityRemainMAh = 0.0f;
     }
+    //SOC上下限钳位
+    if(BMS_AnalysisData.SOCAh > 100.0f)
+    {
+        BMS_AnalysisData.SOCAh = 100.0f;
+    }
+    else if(BMS_AnalysisData.SOCAh < 0.0f)
+    {
+        BMS_AnalysisData.SOCAh = 0.0f;
+    }
 
-    BMS_AnalysisData.SOCAh = (BMS_AnalysisData.CapacityRemainMAh / BMS_AnalysisData.CapacityRatedInit) * 100.0f;
+    //安全检查通，将安时积分得到的SOC值赋给最终SOC
     BMS_AnalysisData.SOC = BMS_AnalysisData.SOCAh;
 }
 
@@ -220,12 +275,12 @@ static void BMS_AnalysisTempCal(void)
 {
     static float LastTemp = 0;
     uint8_t Ratio;
-    uint16_t RateTemp;
-    //温度数值放大，分辨率0.1℃
-    float Temp = BMS_MonitorData.CellTemp[0] * 10;
+    float RateTemp;
+    //温度数值放大，分辨率℃
+    float Temp = BMS_MonitorData.CellTemp[0];
 
     //温度变化超过1℃才执行一次容量校准
-    if((Temp - LastTemp)>1.0f || (Temp - LastTemp)<-1.0f)
+    if((Temp - LastTemp) >= 1.0f || (Temp - LastTemp) <= -1.0f)
     {
         LastTemp = Temp;
     }
@@ -256,8 +311,17 @@ static void BMS_AnalysisTempCal(void)
         Ratio = 4; //低于?20℃档位
     }
 
-    RateTemp = 1000 + Ratio*(Temp - 250)/10;
-
+    RateTemp = 1000.0f + (float)Ratio*(Temp - 25.0f);
+    if(RateTemp > 1000.0f)
+    {
+        RateTemp = 1000.0f;
+    }
+    else if(RateTemp <= 0.0f)
+    {
+        /* 温度过低，容量修正无效，保留上一回的有效容量 */
+        return;
+    }
+    
     //修正之后的实际可用容量 mAH
-    BMS_AnalysisData.CapacityRatedChange = BMS_AnalysisData.CapacityRatedInit * RateTemp / 1000;
+    BMS_AnalysisData.CapacityRatedChange = BMS_AnalysisData.CapacityRatedInit * RateTemp / 1000.0f;
 }
