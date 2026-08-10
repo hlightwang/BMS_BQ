@@ -11,6 +11,7 @@
 - [BMS串口通信协议](docs/communication/BMS串口通信协议.md)
 - [BMS串口上位机V2](tools/BMS串口上位机/BMS上位机V2.html)
 - [Analysis任务与SOC优化笔记](MDK-ARM/docs/2026-07-28_BMS-V3.1-Analysis任务与SOC安时积分优化笔记.md)
+- [SOC估算优化与模式调度总结](MDK-ARM/docs/2026-08-10_BMS-V3.1-SOC估算优化与模式调度阶段总结.md)
 - [被动均衡原理与测量说明](MDK-ARM/docs/2026-07-31_BMS被动均衡原理与测量现象说明.md)
 - [故障保护职责设计](docs/decisions/ADR-0001-fault-responsibility.md)
 - [SOC 估算策略](docs/decisions/ADR-0002-soc-strategy.md)

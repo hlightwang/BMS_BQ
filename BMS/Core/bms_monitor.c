@@ -17,7 +17,12 @@ BMS_GlobalParamTypedef BMS_GlobalParam =
 #define UADATA_BATTERY_VOLTAGE_SAMPLE_PERIOD 250   // 电池总电压采样周期
 #define UADATA_OUTPUT_CURRENT_SAMPLE_PERIOD  250   // 输出回路电流采样周期
 #define UADATA_TEMPERATURE_SAMPLE_PERIOD     2000  // 温度采样周期
-#define BMS_MONITOR_TASK_PERIOD_MS              100u   // 电池监控任务周期
+#define BMS_MONITOR_TASK_PERIOD_MS           100u   // 电池监控任务周期
+
+#define BMS_MODE_ENTER_CURRENT_A             0.010f //超过10mA：确认进入充电或放电
+#define BMS_MODE_EXIT_CURRENT_A              0.005f //低于5mA：确认进入待机
+#define BMS_MODE_CONFIRM_COUNT               5u     //5～10mA：保持上一次模式，避免来回抖动
+                                                    //连续5次确认：5 × 100ms = 500ms
 // 采样计时计数器
 static uint32_t count_cell_voltage = 0;
 static uint32_t count_battery_voltage = 0;
@@ -116,57 +121,89 @@ static void BMS_MonitorBattery(void)
 
     // 测试打印，正式注释掉
      BMS_INFO("单体原始电压: %.3fV %.3fV %.3fV %.3fV %.3fV",
-         BQ769_SampleData.CellVoltage[0], BQ769_SampleData.CellVoltage[1],
-         BQ769_SampleData.CellVoltage[2], BQ769_SampleData.CellVoltage[3],
-         BQ769_SampleData.CellVoltage[4]);
+         BMS_MonitorData.PrimaryCellVoltage[0].CellVoltage, BMS_MonitorData.PrimaryCellVoltage[1].CellVoltage,
+         BMS_MonitorData.PrimaryCellVoltage[2].CellVoltage, BMS_MonitorData.PrimaryCellVoltage[3].CellVoltage,
+         BMS_MonitorData.PrimaryCellVoltage[4].CellVoltage);
      BMS_INFO("单体滤波电压: %.3fV %.3fV %.3fV %.3fV %.3fV",
          BMS_MonitorData.ProcessCellVoltage[0].CellVoltage, BMS_MonitorData.ProcessCellVoltage[1].CellVoltage,
          BMS_MonitorData.ProcessCellVoltage[2].CellVoltage, BMS_MonitorData.ProcessCellVoltage[3].CellVoltage,
          BMS_MonitorData.ProcessCellVoltage[4].CellVoltage);
-     BMS_INFO("总电压: %.3fV", BQ769_SampleData.BatteryVoltage);
-    BMS_INFO("回路电流: %.5fA", BQ769_SampleData.OutputCurrent);
-     BMS_INFO("温度: %.3fC", BQ769_SampleData.TsxTemperature[0]);
+     BMS_INFO("总电压: %.3fV", BMS_MonitorData.BatteryVoltage);
+    BMS_INFO("回路电流: %.5fA", BMS_MonitorData.OutputCurrent);
+     BMS_INFO("温度: %.3fC", BMS_MonitorData.CellTemp[0]);
 }
 
 /**
- * @brief 根据电流判断系统工作模式
- * @note  充电模式判断电流 > 0.6A
- * @note  放电模式判断电流 < -0.1A
- * @note  待机模式判断电流范围 -0.01A ~ 0.2A 之间
+ * @brief 根据充放电MOS控制状态确定系统工作模式
+ * @note  Charge使能：充电模式
+ * @note  Discharge使能：放电模式
+ * @note  两者关闭：待机模式
  */
 static void BMS_MonitorSysMode(void)
 {
-    // 记录上一次系统工作模式
     static BMS_SysModeTypedef SysModeFlag = BMS_MODE_NULL;
 
-    // 放电模式
-    if(BQ769_SampleData.OutputCurrent < -0.1f)
+    if(BMS_GlobalParam.Charge == BMS_STATE_ENABLE && BMS_GlobalParam.Discharge == BMS_STATE_DISABLE)
+    {
+        BMS_GlobalParam.SysMode = BMS_MODE_CHARGE;
+    }
+    else if(BMS_GlobalParam.Charge == BMS_STATE_DISABLE && BMS_GlobalParam.Discharge == BMS_STATE_ENABLE)
     {
         BMS_GlobalParam.SysMode = BMS_MODE_DISCHARGE;
-        if(SysModeFlag != BMS_MODE_DISCHARGE)
-        {
-            SysModeFlag = BMS_MODE_DISCHARGE;
-            BMS_INFO("系统模式切换为放电模式");
-        }
     }
-    else if (BQ769_SampleData.OutputCurrent > 0.6f)
+    else if(BMS_GlobalParam.Charge == BMS_STATE_DISABLE && BMS_GlobalParam.Discharge == BMS_STATE_DISABLE)
     {
-        // 充电模式
-        BMS_GlobalParam.SysMode = BMS_MODE_CHARGE;
-        if(SysModeFlag != BMS_MODE_CHARGE)
-        {
-            SysModeFlag = BMS_MODE_CHARGE;
-            BMS_INFO("系统模式切换为充电模式");
-        }
-    }
-    else if (BQ769_SampleData.OutputCurrent < 0.2f && BQ769_SampleData.OutputCurrent > -0.01f)
-    {
-        // 待机模式
         BMS_GlobalParam.SysMode = BMS_MODE_STANDBY;
-        if(SysModeFlag != BMS_MODE_STANDBY)
-        {
-            SysModeFlag = BMS_MODE_STANDBY;
-            BMS_INFO("系统模式切换为待机模式");
-        }
     }
+    else 
+    {
+        BMS_GlobalParam.SysMode = BMS_MODE_NULL;
+    }
+
+    if(SysModeFlag != BMS_GlobalParam.SysMode)
+    {
+        SysModeFlag = BMS_GlobalParam.SysMode;
+        if(SysModeFlag == BMS_MODE_CHARGE)
+            BMS_INFO("系统模式切换为充电模式");
+        else if(SysModeFlag == BMS_MODE_DISCHARGE)
+            BMS_INFO("系统模式切换为放电模式");
+        else if(SysModeFlag == BMS_MODE_STANDBY)
+            BMS_INFO("系统模式切换为待机模式");
+        else
+            BMS_ERROR("未知系统模式");
+    }
+
+    // // 记录上一次系统工作模式
+    // static BMS_SysModeTypedef SysModeFlag = BMS_MODE_NULL;
+
+    // // 放电模式
+    // if(BMS_MonitorData.OutputCurrent < -0.1f)
+    // {
+    //     BMS_GlobalParam.SysMode = BMS_MODE_DISCHARGE;
+    //     if(SysModeFlag != BMS_MODE_DISCHARGE)
+    //     {
+    //         SysModeFlag = BMS_MODE_DISCHARGE;
+    //         BMS_INFO("系统模式切换为放电模式");
+    //     }
+    // }
+    // else if (BMS_MonitorData.OutputCurrent > 0.6f)
+    // {
+    //     // 充电模式
+    //     BMS_GlobalParam.SysMode = BMS_MODE_CHARGE;
+    //     if(SysModeFlag != BMS_MODE_CHARGE)
+    //     {
+    //         SysModeFlag = BMS_MODE_CHARGE;
+    //         BMS_INFO("系统模式切换为充电模式");
+    //     }
+    // }
+    // else if (BMS_MonitorData.OutputCurrent < 0.2f && BMS_MonitorData.OutputCurrent > -0.01f)
+    // {
+    //     // 待机模式
+    //     BMS_GlobalParam.SysMode = BMS_MODE_STANDBY;
+    //     if(SysModeFlag != BMS_MODE_STANDBY)
+    //     {
+    //         SysModeFlag = BMS_MODE_STANDBY;
+    //         BMS_INFO("系统模式切换为待机模式");
+    //     }
+    // }
 }

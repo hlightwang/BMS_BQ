@@ -9,32 +9,32 @@
 #include "bms_hal_control.h"
 
 /**
- * @brief å¤„ç†å•ä½“ç”µå‹æ•°æ®ç»“æ„ä½“
+ * @brief ´¦ÀíÖ®ºóµÄµ¥ÌåµçĞ¾µçÑ¹Êı¾İ½á¹¹Ìå
  */
 typedef struct 
 {
-    float CellVoltage;     // å•ä½“ç”µå‹
-    uint8_t CellNumber;    // å•ä½“ç¼–å·
+    float CellVoltage;     // µ¥ÌåµçĞ¾µçÑ¹
+    uint8_t CellNumber;    // µçĞ¾±àºÅ
 }BMS_ProcessCellDataTypedef;
 
 /**
- * @brief BMSç›‘æ§æ•°æ®ç»“æ„ä½“
+ * @brief BMSËùÓĞ¼à²â²É¼¯Êı¾İ½á¹¹Ìå
  */
 typedef struct
 {
-    float CellTemp[BQ_TEM_NUM];             // å•ä½“æ¸©åº¦
-    float TsxTemperature;                   // é‡‡æ ·èŠ¯ç‰‡æ¸©åº¦
-    float BatteryVoltage;                   // ç”µæ± æ€»ç”µå‹
-    float OutputCurrent;                    // è¾“å‡ºç”µæµ
-    float PrimaryCellVoltage[BQ_CELL_NUM];  // åŸå§‹å•ä½“ç”µå‹
-    BMS_ProcessCellDataTypedef ProcessCellVoltage[BQ_CELL_NUM]; // å¤„ç†åå•ä½“ç”µå‹
+    float CellTemp[BQ_TEM_NUM];             // µçĞ¾NTCÎÂ¶È
+    float TsxTemperature;                   // BQ²ÉÑùĞ¾Æ¬ÄÚ²¿ÎÂ¶È
+    float BatteryVoltage;                   // µç³Ø°ü×ÜµçÑ¹
+    float OutputCurrent;                    // µç³ØÊä³ö»ØÂ·µçÁ÷
+    float PrimaryCellVoltage[BQ_CELL_NUM];  // Ó²¼ş¶ÁÈ¡µ½µÄÔ­Ê¼µ¥ÌåµçÑ¹
+    BMS_ProcessCellDataTypedef ProcessCellVoltage[BQ_CELL_NUM]; // °´µçÑ¹´ÓµÍµ½¸ßÅÅĞòºóµÄµ¥ÌåµçÑ¹¼°Ô­Ê¼±àºÅ
 }BMS_MonitorDataTypedef;
 
-// å…¨å±€å˜é‡å£°æ˜
+// È«¾ÖÍâ²¿±äÁ¿ÉùÃ÷
 extern BMS_MonitorDataTypedef BMS_MonitorData;
 extern BMS_GlobalParamTypedef BMS_GlobalParam;
 
-// ç”µæ± ç›‘æ§ä»»åŠ¡å…¥å£å‡½æ•°
+// µç³Ø¼à²âÈÎÎñÈë¿Úº¯Êı
 void BMS_BatteryMonitorTaskEntry(void *pvParameters);
 
 #endif

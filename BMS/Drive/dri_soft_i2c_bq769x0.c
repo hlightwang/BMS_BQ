@@ -1,4 +1,3 @@
-
 #include "dri_soft_i2c_bq769x0.h"
 
 static uint16_t BQ769_Gain;
@@ -6,10 +5,9 @@ static float    BQ769_Gain_mV;
 static int8_t   BQ769_Offset;
 
 static RegisterGroup Registers = {0};
-BQ769X0_SampleDataTypedef BQ769_SampleData = {0};
 
-/*
- * @brief: 将底层返回结果转换为BQ769X0结果类型
+/**
+ * @brief 将底层读取返回值转换为BQ769x0枚举结果
  */
 static BQ769X0_ResultTypedef BQ769x0_ConvertResult(uint8_t result)
 {
@@ -35,6 +33,9 @@ static BQ769X0_ResultTypedef BQ769x0_ConvertResult(uint8_t result)
 
 #define BQ_CRC_MAX_REG_BYTES  32u
 
+/**
+ * @brief 计算BQ769X0 CRC?8校验值，多项式0x07
+ */
 static uint8_t BQ769x0_CRC8(const uint8_t *data, uint8_t len)
 {
     uint8_t crc = 0u;
@@ -59,6 +60,9 @@ static uint8_t BQ769x0_CRC8(const uint8_t *data, uint8_t len)
     return crc;
 }
 
+/**
+ * @brief 带CRC校验的多字节寄存器写入
+ */
 static uint8_t BQ769x0_WriteRegsWithCRC(uint8_t regAddr, const uint8_t *data, uint8_t len)
 {
     uint8_t txData[BQ_CRC_MAX_REG_BYTES * 2u];
@@ -86,6 +90,9 @@ static uint8_t BQ769x0_WriteRegsWithCRC(uint8_t regAddr, const uint8_t *data, ui
     return I2C_WriteBytes(BQ769x0_ADDR_WRITE, regAddr, txData, (uint16_t)len * 2u);
 }
 
+/**
+ * @brief 单字节寄存器写入
+ */
 uint8_t BQ769x0_WriteReg(uint8_t regAddr, uint8_t data)
 {
     return BQ769x0_WriteRegsWithCRC(regAddr, &data, 1u);
@@ -96,6 +103,9 @@ uint8_t BQ769x0_WriteRegWithCRC(uint8_t regAddr, uint8_t data)
     return BQ769x0_WriteReg(regAddr, data);
 }
 
+/**
+ * @brief 带CRC校验读取多个寄存器
+ */
 uint8_t BQ769x0_ReadRegsWithCRC(uint8_t regAddr, uint8_t *buf, uint8_t len)
 {
     uint8_t rxData[BQ_CRC_MAX_REG_BYTES * 2u];
@@ -138,6 +148,9 @@ uint8_t BQ769x0_ReadRegsWithCRC(uint8_t regAddr, uint8_t *buf, uint8_t len)
     return 0u;
 }
 
+/**
+ * @brief 读取单字节寄存器
+ */
 uint8_t BQ769x0_ReadReg(uint8_t regAddr, uint8_t *data)
 {
     return BQ769x0_ReadRegsWithCRC(regAddr, data, 1u);
@@ -148,6 +161,9 @@ uint8_t BQ769x0_ReadRegWithCRC(uint8_t regAddr, uint8_t *data)
     return BQ769x0_ReadReg(regAddr, data);
 }
 
+/**
+ * @brief 重复读取两次寄存器做数值校验，失败自动重试
+ */
 uint8_t BQ769x0_ReadRegWithVerify(uint8_t regAddr, uint8_t *data)
 {
     uint8_t val1, val2;
@@ -167,6 +183,9 @@ uint8_t BQ769x0_ReadRegWithVerify(uint8_t regAddr, uint8_t *data)
  * Chip management
  *****************************************************************************/
 
+/**
+ * @brief BQ769X0硬件引脚唤醒
+ */
 void BQ769x0_WakeUp(void)
 {
     HAL_GPIO_WritePin(BQ_WakeUp_GPIO_Port, BQ_WakeUp_Pin, GPIO_PIN_SET);
@@ -175,6 +194,9 @@ void BQ769x0_WakeUp(void)
     HAL_Delay(1000);
 }
 
+/**
+ * @brief 读取ADC增益以及电压偏移校准参数
+ */
 void BQ769x0_GetOffset(void)
 {
     uint8_t gain1 = 0, gain2 = 0;
@@ -190,34 +212,37 @@ void BQ769x0_GetOffset(void)
     printf("BQ769_Offset:%d\r\n", BQ769_Offset);
 }
 
+/**
+ * @brief BQ769x0芯片初始化
+ */
 void BQ769x0_Init(void)
 {
-    /* 1. init soft I2C */
+    /* 1.初始化软件I2C */
     I2C_Init();
 
-    /* 2. exit SHIP mode */
+    /* 2.退出SHIP休眠模式 */
     BQ769x0_WriteReg(BQ_SYS_CTRL1, 0x00);
     BQ769x0_WriteReg(BQ_SYS_CTRL1, 0x01);
     BQ769x0_WriteReg(BQ_SYS_CTRL1, 0x02);
     HAL_Delay(1000);
 
-    /* 3. wake up chip */
+    /* 3.硬件引脚唤醒芯片 */
     BQ769x0_WakeUp();
 
-    /* 4. diagnostic: confirm chip is responding */
+    /* 4.通讯检测，确认芯片正常应答 */
     uint8_t raw_stat = 0, raw_ctrl1 = 0;
     BQ769x0_ReadReg(BQ_SYS_STAT,  &raw_stat);
     BQ769x0_ReadReg(BQ_SYS_CTRL1, &raw_ctrl1);
     printf("[Diag] SYS_STAT=0x%02X, SYS_CTRL1=0x%02X\r\n", raw_stat, raw_ctrl1);
 
-    /* 5. read gain / offset */
+    /* 5.读取ADC增益、偏移校准值 */
     BQ769x0_GetOffset();
 
-    /* 6. configure protection and control registers */
+    /* 6.配置保护与控制寄存器缓存 */
     Registers.SysCtrl1.SysCtrl1Byte = 0x18;   /* ADC_EN | TEMP_SEL */
-    Registers.SysCtrl2.SysCtrl2Byte = 0x40;   /* CC_EN, CHG/DSG remain off */
+    Registers.SysCtrl2.SysCtrl2Byte = 0x40;   /* CC_EN, 充电放电MOS暂时关闭 */
 
-    Registers.Protect1.Protect1Byte = 0u;   
+    Registers.Protect1.Protect1Byte = 0u;
     Registers.Protect1.Protect1Bit. RSNS = BMS_RSNS;
     Registers.Protect1.Protect1Bit.SCD_DELAY  = BMS_SCD_DELAY;
     Registers.Protect1.Protect1Bit.SCD_THRESH = BMS_SCD_THRESHOLD;
@@ -236,7 +261,7 @@ void BQ769x0_Init(void)
 
     Registers.CCCfg = 0x19;
 
-    /* 7. write all config registers */
+    /* 7.写入全部配置寄存器 */
     BQ769x0_WriteReg(BQ_SYS_CTRL1, Registers.SysCtrl1.SysCtrl1Byte);
     BQ769x0_WriteReg(BQ_SYS_CTRL2, Registers.SysCtrl2.SysCtrl2Byte);
     BQ769x0_WriteReg(BQ_PROTECT1,  Registers.Protect1.Protect1Byte);
@@ -246,7 +271,7 @@ void BQ769x0_Init(void)
     BQ769x0_WriteReg(BQ_UV_TRIP,   Registers.UVTrip);
     BQ769x0_WriteReg(BQ_CC_CFG,    Registers.CCCfg);
 
-    /* 8. readback verification */
+    /* 8.回读校验配置 */
     uint8_t bq_data[8] = {0};
     if(BQ769x0_ReadRegsWithCRC(BQ_SYS_CTRL1, bq_data, 8u) != 0u)
     {
@@ -264,7 +289,7 @@ void BQ769x0_Init(void)
 
     BQ769X0_ResultTypedef verifyResult;
 
-    // 检查保护配置是否正确
+    //校验保护参数配置是否写入成功
     verifyResult = BQ769x0_VerifyProtectionConfig();
 
     if(verifyResult == BQ_RESULT_OK)
@@ -274,82 +299,177 @@ void BQ769x0_Init(void)
     else
     {
         printf("BQ protection config verify failed: %d\r\n",
-            (int)verifyResult);
+               (int)verifyResult);
 
-        /* 校验失败，确保MOS保持关闭 */
+        //配置校验失败，关闭充放电MOS管
         BQ769x0_SetChargeMos(false);
         BQ769x0_SetDischargeMos(false);
     }
 }
 
 /*****************************************************************************
- * Sampling
+ *  电压、电流、温度采样接口
  *****************************************************************************/
 
-float BQ769x0_GetCellVoltage(uint8_t cell_num)
-{
-    if(cell_num < 1 || cell_num > 5) return 0.0f;
-
-    uint8_t data[2] = {0};
-    uint8_t reg_addr = BQ_VC1_HI + (cell_num - 1) * 2;
-    if(BQ769x0_ReadRegsWithCRC(reg_addr, data, 2u) != 0u)
-    {
-        return BQ769_SampleData.CellVoltage[cell_num - 1u];
-    }
-
-    uint16_t adc_value = ((data[0] & 0x3F) << 8) | data[1];
-    return (adc_value * BQ769_Gain_mV + BQ769_Offset) / 1000.0f;
-}
-
-void BQ769x0_GetAllCellVoltage(void)
-{
-    for(uint8_t i = 0; i < BQ_CELL_NUM; i++)
-        BQ769_SampleData.CellVoltage[i] = BQ769x0_GetCellVoltage(i + 1);
-}
-
-float BQ769x0_GetBatteryVoltage(void)
+/**
+ * @brief 获取指定单体电芯电压
+ * @param cell_num 电芯编号，范围1到BQ_CELL_NUM
+ * @param cellVoltage 返回单体电压，单位V
+ */
+BQ769X0_ResultTypedef BQ769x0_GetCellVoltage(uint8_t cell_num,float *cellVoltage)
 {
     uint8_t data[2] = {0};
-    if(BQ769x0_ReadRegsWithCRC(BQ_BAT_HI, data, 2u) != 0u)
+    uint8_t reg_addr;
+    uint8_t result;
+    uint16_t adc_value;
+
+    if((cellVoltage == NULL) || (cell_num < 1u) || (cell_num > BQ_CELL_NUM))
     {
-        return BQ769_SampleData.BatteryVoltage;
+        return BQ_RESULT_INVALID_ARG;
     }
-    uint16_t adc_value = (data[0] << 8) | data[1];
-    return (4 * BQ769_Gain_mV * adc_value + (5 * BQ769_Offset)) / 1000.0f;
+
+    reg_addr = (uint8_t)(BQ_VC1_HI + (cell_num - 1u) * 2u);
+
+    result = BQ769x0_ReadRegsWithCRC(reg_addr,data,2u);
+
+    if(result != 0u)
+    {
+        return BQ769x0_ConvertResult(result);
+    }
+
+    adc_value =((uint16_t)(data[0] & 0x3Fu) << 8u) | (uint16_t)data[1];
+
+    *cellVoltage = (adc_value * BQ769_Gain_mV + BQ769_Offset) / 1000.0f;
+
+    return BQ_RESULT_OK;
 }
 
-float BQ769x0_GetOutputCurrent(void)
+/**
+ * @brief 一次读取全部单体电芯电压
+ */
+BQ769X0_ResultTypedef BQ769x0_GetAllCellVoltage(float cellVoltage[BQ_CELL_NUM])
 {
-    uint8_t data[2] = {0};
-    if(BQ769x0_ReadRegsWithCRC(BQ_CC_HI, data, 2u) != 0u)
+    uint8_t i;
+    BQ769X0_ResultTypedef result;
+
+    if(cellVoltage == NULL)
     {
-        return BQ769_SampleData.OutputCurrent;
+        return BQ_RESULT_INVALID_ARG;
     }
-    int16_t adc_value = (int16_t)((data[0] << 8) | data[1]);
-    float vol_mV = adc_value * 8.44f / 1000.0f;
-    return vol_mV / 5.0f;
+
+    for(i = 0u; i < BQ_CELL_NUM; i++)
+    {
+        result = BQ769x0_GetCellVoltage(i + 1u,&cellVoltage[i]);
+
+        if(result != BQ_RESULT_OK)
+        {
+            return result;
+        }
+    }
+
+    return BQ_RESULT_OK;
 }
 
-float BQ769x0_GetTemperature(void)
+/**
+ * @brief 获取电池包总电压
+ */
+BQ769X0_ResultTypedef BQ769x0_GetBatteryVoltage(float *batteryVoltage)
 {
     uint8_t data[2] = {0};
-    if(BQ769x0_ReadRegsWithCRC(BQ_TS1_HI, data, 2u) != 0u)
+    uint8_t result;
+    uint16_t adc_value;
+
+    if(batteryVoltage == NULL)
     {
-        return BQ769_SampleData.TsxTemperature[0];
+        return BQ_RESULT_INVALID_ARG;
     }
-    uint16_t adc_value = ((data[0] & 0x3F) << 8) | data[1];
-    float voltage = (adc_value * 382) / 1000.0f;
-    return Com_BQ769_TempChange((uint16_t)voltage) / 10.0f;
+
+    result = BQ769x0_ReadRegsWithCRC(BQ_BAT_HI,data,2u);
+
+    if(result != 0u)
+    {
+        return BQ769x0_ConvertResult(result);
+    }
+
+    adc_value = ((uint16_t)data[0] << 8u) | (uint16_t)data[1];
+
+    *batteryVoltage = (4.0f * BQ769_Gain_mV * adc_value + 5.0f * BQ769_Offset) / 1000.0f;
+
+    return BQ_RESULT_OK;
+}
+
+/**
+ * @brief 获取回路电流
+ */
+BQ769X0_ResultTypedef BQ769x0_GetOutputCurrent(float *outputCurrent)
+{
+    uint8_t data[2] = {0};
+    uint8_t result;
+    int16_t adc_value;
+    float vol_mV;
+
+    if(outputCurrent == NULL)
+    {
+        return BQ_RESULT_INVALID_ARG;
+    }
+
+    result = BQ769x0_ReadRegsWithCRC(BQ_CC_HI,data,2u);
+
+    if(result != 0u)
+    {
+        return BQ769x0_ConvertResult(result);
+    }
+
+    adc_value =(int16_t)(((uint16_t)data[0] << 8u) | (uint16_t)data[1]);
+
+    vol_mV = adc_value * 8.44f / 1000.0f;
+    *outputCurrent = vol_mV / 5.0f;
+
+    return BQ_RESULT_OK;
+}
+
+/**
+ * @brief 获取TS1外接NTC温度
+ */
+BQ769X0_ResultTypedef BQ769x0_GetTemperature(float *temperature)
+{
+    uint8_t data[2] = {0};
+    uint8_t result;
+    uint16_t adc_value;
+    float voltage;
+
+    if(temperature == NULL)
+    {
+        return BQ_RESULT_INVALID_ARG;
+    }
+
+    result = BQ769x0_ReadRegsWithCRC(BQ_TS1_HI,data,2u);
+
+    if(result != 0u)
+    {
+        return BQ769x0_ConvertResult(result);
+    }
+
+    adc_value = ((uint16_t)(data[0] & 0x3Fu) << 8u) | (uint16_t)data[1];
+
+    voltage = adc_value * 382.0f / 1000.0f;
+
+    *temperature = Com_BQ769_TempChange((uint16_t)voltage) / 10.0f;
+
+    return BQ_RESULT_OK;
 }
 
 /*****************************************************************************
- * Control
+ * 充放电MOS、均衡、保护阈值控制接口
  *****************************************************************************/
 
+/**
+ * @brief 开启/关闭充电或者放电MOS管
+ */
 BQ769X0_ResultTypedef BQ769x0_Control_CHG_DSG(BQ769X0_ControlTypedef ControlType, BQ769X0_StateTypedef NewState)
 {
     bool enable;
-    
+
     if((NewState != BQ_STATE_ENABLE) && (NewState != BQ_STATE_DISABLE))
     {
         return BQ_RESULT_INVALID_ARG;
@@ -368,26 +488,11 @@ BQ769X0_ResultTypedef BQ769x0_Control_CHG_DSG(BQ769X0_ControlTypedef ControlType
         default:
             return BQ_RESULT_INVALID_ARG;
     }
-
-
 }
-/*
-result = BQ769x0_LoadDetect(&loadPresent);
 
-if(result == BQ_RESULT_OK)
-{
-     只有这里才能相信loadPresent 
-}
-else
-{
-     发生I2C或CRC错误 
-}
-*/
 /**
- * @brief  负载检测
- * @return loadPresent
- *          有负载：loadPresent = true
- *          无负载：loadPresent = false
+ * @brief 负载检测，检测外部是否接入负载
+ * @param loadPresent 返回负载状态；true?存在负载，false?无负载
  */
 BQ769X0_ResultTypedef BQ769x0_LoadDetect(bool *loadPresent)
 {
@@ -398,9 +503,9 @@ BQ769X0_ResultTypedef BQ769x0_LoadDetect(bool *loadPresent)
     {
         return BQ_RESULT_INVALID_ARG;
     }
-    /* 默认为未检测到负载 */
+    /* 默认判定为无外接负载 */
     *loadPresent = false;
-    /* 读取真实SYS_CTRL1 */
+    /* 读取SYS_CTRL1寄存器 */
     result = BQ769x0_ReadReg(BQ_SYS_CTRL1, &sysCtrl1);
 
     if(result != 0u)
@@ -412,6 +517,9 @@ BQ769X0_ResultTypedef BQ769x0_LoadDetect(bool *loadPresent)
     return BQ_RESULT_OK;
 }
 
+/**
+ * @brief 芯片进入SHIP休眠模式
+ */
 void BQ769x0_EnterShipMode(void)
 {
     BQ769x0_WriteReg(BQ_SYS_CTRL1, 0x00);
@@ -419,9 +527,12 @@ void BQ769x0_EnterShipMode(void)
     BQ769x0_WriteReg(BQ_SYS_CTRL1, 0x02);
 }
 
+/**
+ * @brief 单节电芯均衡开关控制
+ */
 BQ769X0_ResultTypedef BQ769x0_CellBalanceControl(
-    BQ769X0_CellIndexTypedef CellIndex,
-    BQ769X0_StateTypedef NewState)
+        BQ769X0_CellIndexTypedef CellIndex,
+        BQ769X0_StateTypedef NewState)
 {
     uint8_t cellMask = (uint8_t)CellIndex & 0x1Fu;
     uint8_t cellBalValue;
@@ -435,8 +546,8 @@ BQ769X0_ResultTypedef BQ769x0_CellBalanceControl(
     }
 
     /*
-     * Read the real register instead of relying on a software mirror.
-     * DEVICE_XREADY can clear CELLBAL1 inside the AFE.
+     * 读取真实寄存器数值，不依赖软件缓存；
+     * XREADY事件会清空CELLBAL1均衡寄存器
      */
     if((NewState == BQ_STATE_DISABLE) &&
        (cellMask == 0x1Fu))
@@ -481,45 +592,63 @@ BQ769X0_ResultTypedef BQ769x0_CellBalanceControl(
     return BQ_RESULT_OK;
 }
 
-void BQ769X0_SCDDelaySet(BQ769X0_SCDDelayTypedef SCDDelay)
+/**
+ * @brief 设置短路保护SCD延时
+ */
+void BQ769x0_SCDDelaySet(BQ769X0_SCDDelayTypedef SCDDelay)
 {
     Registers.Protect1.Protect1Bit.SCD_DELAY = SCDDelay;
     BQ769x0_WriteReg(BQ_PROTECT1, Registers.Protect1.Protect1Byte);
 }
 
-void BQ769X0_OCDDelaySet(BQ769X0_OCDDelayTypedef OCDDelay)
+/**
+ * @brief 设置过流保护OCD延时
+ */
+void BQ769x0_OCDDelaySet(BQ769X0_OCDDelayTypedef OCDDelay)
 {
     Registers.Protect2.Protect2Bit.OCD_DELAY = OCDDelay;
     BQ769x0_WriteReg(BQ_PROTECT2, Registers.Protect2.Protect2Byte);
 }
 
-void BQ769X0_UVDelaySet(BQ769X0_UVDelayTypedef UVDelay)
+/**
+ * @brief 设置欠压保护UV延时
+ */
+void BQ769x0_UVDelaySet(BQ769X0_UVDelayTypedef UVDelay)
 {
     Registers.Protect3.Protect3Bit.UV_DELAY = UVDelay;
     BQ769x0_WriteReg(BQ_PROTECT3, Registers.Protect3.Protect3Byte);
 }
 
-void BQ769X0_OVDelaySet(BQ769X0_OVDelayTypedef OVDelay)
+/**
+ * @brief 设置过压保护OV延时
+ */
+void BQ769x0_OVDelaySet(BQ769X0_OVDelayTypedef OVDelay)
 {
     Registers.Protect3.Protect3Bit.OV_DELAY = OVDelay;
     BQ769x0_WriteReg(BQ_PROTECT3, Registers.Protect3.Protect3Byte);
 }
 
-void BQ769X0_UVPThresholdSet(uint16_t UVPThreshold_mv)
+/**
+ * @brief 更新欠压保护阈值
+ */
+void BQ769x0_UVPThresholdSet(uint16_t UVPThreshold_mv)
 {
     Registers.UVTrip = ((uint16_t)((UVPThreshold_mv - BQ769_Offset) / BQ769_Gain_mV) >> 4) & 0xFF;
     BQ769x0_WriteReg(BQ_UV_TRIP, Registers.UVTrip);
 }
 
-void BQ769X0_OVPThresholdSet(uint16_t OVPThreshold_mv)
+/**
+ * @brief 更新过压保护阈值
+ */
+void BQ769x0_OVPThresholdSet(uint16_t OVPThreshold_mv)
 {
     Registers.OVTrip = ((uint16_t)((OVPThreshold_mv - BQ769_Offset) / BQ769_Gain_mV) >> 4) & 0xFF;
     BQ769x0_WriteReg(BQ_OV_TRIP, Registers.OVTrip);
 }
 
-/*
-@brief: 读取SYS_STAT
-*/
+/**
+ * @brief 读取系统状态寄存器 SYS_STAT
+ */
 BQ769X0_ResultTypedef BQ769x0_ReadSysStat(uint8_t *status)
 {
     uint8_t result;
@@ -534,9 +663,9 @@ BQ769X0_ResultTypedef BQ769x0_ReadSysStat(uint8_t *status)
     return BQ769x0_ConvertResult(result);
 }
 
-/*
-@brief: 写1清除SYS_STAT
-*/
+/**
+ * @brief 向SYS_STAT写入1清除对应故障标志位
+ */
 BQ769X0_ResultTypedef BQ769x0_ClearSysStat(uint8_t mask)
 {
     uint8_t validMask;
@@ -554,9 +683,9 @@ BQ769X0_ResultTypedef BQ769x0_ClearSysStat(uint8_t mask)
     return BQ769x0_ConvertResult(result);
 }
 
-/*
-@brief: 读取SYS_CTRL2
-*/
+/**
+ * @brief 读取SYS_CTRL2控制寄存器
+ */
 BQ769X0_ResultTypedef BQ769x0_ReadSysCtrl2(uint8_t *value)
 {
     uint8_t result;
@@ -571,16 +700,16 @@ BQ769X0_ResultTypedef BQ769x0_ReadSysCtrl2(uint8_t *value)
     return BQ769x0_ConvertResult(result);
 }
 
-/*
-@brief: 控制CHG MOS
-*/
+/**
+ * @brief 开启/关闭充电MOS管
+ */
 BQ769X0_ResultTypedef BQ769x0_SetChargeMos(bool enable)
 {
     uint8_t value;
     uint8_t verifyValue;
     uint8_t result;
 
-    /* 先读取芯片中的真实SYS_CTRL2 */
+    //读取当前SYS_CTRL2寄存器
     result = BQ769x0_ReadReg(BQ_SYS_CTRL2, &value);
     if(result != 0u)
     {
@@ -596,14 +725,14 @@ BQ769X0_ResultTypedef BQ769x0_SetChargeMos(bool enable)
         value &= (uint8_t)(~BQ_SYS_CTRL2_CHG_ON);
     }
 
-    /* 写入修改后的值 */
+    //写入更新后的寄存器数值
     result = BQ769x0_WriteReg(BQ_SYS_CTRL2, value);
     if(result != 0u)
     {
         return BQ769x0_ConvertResult(result);
     }
 
-    /* 重新读回确认 */
+    //回读校验是否设置成功
     result = BQ769x0_ReadReg(BQ_SYS_CTRL2, &verifyValue);
     if(result != 0u)
     {
@@ -628,16 +757,16 @@ BQ769X0_ResultTypedef BQ769x0_SetChargeMos(bool enable)
     return BQ_RESULT_OK;
 }
 
-/*
-@brief: 控制DSG MOS
-*/
+/**
+ * @brief 开启/关闭放电MOS管
+ */
 BQ769X0_ResultTypedef BQ769x0_SetDischargeMos(bool enable)
 {
     uint8_t value;
     uint8_t verifyValue;
     uint8_t result;
 
-    /* 读取真实SYS_CTRL2 */
+    //读取当前SYS_CTRL2寄存器
     result = BQ769x0_ReadReg(BQ_SYS_CTRL2, &value);
     if(result != 0u)
     {
@@ -683,10 +812,9 @@ BQ769X0_ResultTypedef BQ769x0_SetDischargeMos(bool enable)
     return BQ_RESULT_OK;
 }
 
-/*
-@brief: Force CHG and DSG off without a read-before-write dependency.
-@note: 0x40 keeps CC_EN enabled and clears CHG_ON/DSG_ON.
-*/
+/**
+ * @brief 强制关闭充放电MOS管，保持库仑计CC?EN开启
+ */
 BQ769X0_ResultTypedef BQ769x0_ForceBothMosOff(void)
 {
     uint8_t verifyValue;
@@ -718,9 +846,9 @@ BQ769X0_ResultTypedef BQ769x0_ForceBothMosOff(void)
     return BQ_RESULT_OK;
 }
 
-/*
-@brief: 验证保护配置是否正确
-*/
+/**
+ * @brief 校验全部保护寄存器配置是否写入正确
+ */
 BQ769X0_ResultTypedef BQ769x0_VerifyProtectionConfig(void)
 {
     uint8_t data[8];
@@ -731,20 +859,20 @@ BQ769X0_ResultTypedef BQ769x0_VerifyProtectionConfig(void)
     uint8_t expectedProtect3;
 
     expectedProtect1 =
-        (uint8_t)((BMS_RSNS << 7) |
-                  (BMS_SCD_DELAY << 3) |
-                   BMS_SCD_THRESHOLD);
+            (uint8_t)((BMS_RSNS << 7) |
+                      (BMS_SCD_DELAY << 3) |
+                      BMS_SCD_THRESHOLD);
 
     expectedProtect2 =
-        (uint8_t)((BMS_OCD_DELAY << 4) |
-                   BMS_OCD_THRESHOLD);
+            (uint8_t)((BMS_OCD_DELAY << 4) |
+                      BMS_OCD_THRESHOLD);
 
     expectedProtect3 =
-        (uint8_t)((BQ_UV_DELAY_4s << 6) |
-                  (BQ_OV_DELAY_2s << 4));
+            (uint8_t)((BQ_UV_DELAY_4s << 6) |
+                      (BQ_OV_DELAY_2s << 4));
 
     /*
-     * 从SYS_CTRL1开始连续读取：
+     * 从SYS_CTRL1起始连续读取8个寄存器
      *
      * data[0] = SYS_CTRL1
      * data[1] = SYS_CTRL2
@@ -756,23 +884,23 @@ BQ769X0_ResultTypedef BQ769x0_VerifyProtectionConfig(void)
      * data[7] = CC_CFG
      */
     result = BQ769x0_ReadRegsWithCRC(
-        BQ_SYS_CTRL1,
-        data,
-        8u);
+            BQ_SYS_CTRL1,
+            data,
+            8u);
 
     if(result != 0u)
     {
         return BQ769x0_ConvertResult(result);
     }
 
-    if(data[0] != 0x18u)
+    //忽略负载检测位，校验SYS_CTRL1基础配置
+    if((data[0] & (uint8_t)(~BQ_SYS_CTRL1_LOAD_PRESENT)) != 0x18u)
     {
         return BQ_RESULT_VERIFY_ERROR;
     }
 
     /*
-     * 忽略CHG_ON和DSG_ON，只检查高6位。
-     * 正常应为CC_EN=1，其余控制位为0。
+     * CHG_ON、DSG_ON默认关闭；只校验CC_EN位(bit6=0x40)
      */
     if((data[1] & 0xFCu) != 0x40u)
     {

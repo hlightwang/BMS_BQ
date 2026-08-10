@@ -126,9 +126,7 @@ static void BMS_EnergyModeManage(void)
                 if(BMS_GlobalParam.Charge == BMS_STATE_DISABLE && BMS_GlobalParam.Discharge == BMS_STATE_DISABLE)
                 {
                     
-                    result = BMS_FaultRequestMos(
-                        BMS_MOS_CHANNEL_DISCHARGE,
-                        BMS_STATE_ENABLE);
+                    result = BMS_FaultRequestMos(BMS_MOS_CHANNEL_DISCHARGE,BMS_STATE_ENABLE);
                     if(result == BMS_FAULT_CMD_OK)
                     {
                         BMS_GlobalParam.Discharge = BMS_STATE_ENABLE;
@@ -190,9 +188,7 @@ static void BMS_EnergyModeManage(void)
             case 3: //开启充电
                 if(BMS_GlobalParam.Charge == BMS_STATE_DISABLE && BMS_GlobalParam.Discharge == BMS_STATE_DISABLE)
                 {
-                    result = BMS_FaultRequestMos(
-                        BMS_MOS_CHANNEL_CHARGE,
-                        BMS_STATE_ENABLE);
+                    result = BMS_FaultRequestMos(BMS_MOS_CHANNEL_CHARGE,BMS_STATE_ENABLE);
                     if(result == BMS_FAULT_CMD_OK)
                     {
                         BMS_GlobalParam.Charge = BMS_STATE_ENABLE;
@@ -227,9 +223,7 @@ static void BMS_EnergyModeManage(void)
                     // BMS_INFO("关闭充电模式");
                     // ReceiveUartFlag = 0;
                     // break;
-                    result = BMS_FaultRequestMos(
-                        BMS_MOS_CHANNEL_CHARGE,
-                        BMS_STATE_DISABLE);
+                    result = BMS_FaultRequestMos(BMS_MOS_CHANNEL_CHARGE,BMS_STATE_DISABLE);
                     if(result == BMS_FAULT_CMD_OK)
                     {
                         BMS_GlobalParam.Charge = BMS_STATE_DISABLE;
