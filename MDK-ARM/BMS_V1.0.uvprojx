@@ -754,6 +754,11 @@
               <FileType>1</FileType>
               <FilePath>..\BMS\Core\bms_fault.c</FilePath>
             </File>
+            <File>
+              <FileName>bms_power.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\BMS\Core\bms_power.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>

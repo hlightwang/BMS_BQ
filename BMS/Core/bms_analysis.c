@@ -1,4 +1,5 @@
 #include "bms_analysis.h"
+#include "bms_power.h"
 
 #define BMS_DBG_TAG "Analysis"
 
@@ -52,6 +53,8 @@ void BMS_AnalysisTaskEntry(void *pvParameters)
     TickType_t currentTick;
     float      dt_sec;
 
+    uint32_t taskPeriodMs;
+
     BMS_FaultStatusTypedef faultStatus;
 
     (void) pvParameters;
@@ -81,8 +84,10 @@ void BMS_AnalysisTaskEntry(void *pvParameters)
              */
             lastIntegralTick = currentTick;
         }
-        /* 固定100ms周期调度任务 */
-        vTaskDelayUntil(&lastWakeTime,pdMS_TO_TICKS(100u));
+        // 任务周期选择，sleep-1s，运行-100ms
+        taskPeriodMs = BMS_PowerIsLightSleep() ? 1000u : 100u;
+        /* 根据系统工作模式选择任务周期 */
+        vTaskDelayUntil(&lastWakeTime,pdMS_TO_TICKS(taskPeriodMs));
     }
 }
 
@@ -152,6 +157,7 @@ static void BMS_AnalysisSocCheck(float dt_sec)
             break;
         }
         case BMS_MODE_STANDBY:
+        case BMS_MODE_SLEEP:
         {
             PolarizationTimeSec += dt_sec;
             if(PolarizationTimeSec < BMS_SOC_POLARIZATION_TIME_SEC)
@@ -173,11 +179,6 @@ static void BMS_AnalysisSocCheck(float dt_sec)
                 BMS_AnalysisOcvToSoc();
 
             }
-            break;
-        }
-        case BMS_MODE_SLEEP:
-        {
-            /* 待完善 */
             break;
         }
         default:

@@ -1,7 +1,7 @@
 #include "Application.h"
 #include "bms_info.h"
 #include "bms_fault.h"
-
+#include "bms_power.h"
 
 // 电池SOC
 float bat_soc = 0;
@@ -140,10 +140,32 @@ void Soc_task(void *pvParameters)
 
 void BMS_InfoSendTaskEntry(void *pvParameters)
 {
-    vTaskDelay(2000);  /* wait for other tasks to finish init */
+    uint32_t periodMs;
+
+    (void)pvParameters;
+
+    // 等待其他任务初始化完成
+    vTaskDelay(pdMS_TO_TICKS(2000u));  
     while (1)
     {
         BMS_INFO_SendData();
-        vTaskDelay(500);  /* send every 500ms, adjust as needed */
+        periodMs = BMS_PowerIsLightSleep() ? 5000u : 500u;
+        vTaskDelay(pdMS_TO_TICKS(periodMs));  
+    }
+}
+
+void vApplicationIdleHook(void)
+{
+    if(BMS_PowerIsLightSleep())
+    {
+        /*
+         * 清除SLEEPDEEP，保证只是普通Sleep，
+         * 不会进入STOP或Standby。
+         */        
+        SCB->SCR &= ~SCB_SCR_SLEEPDEEP_Msk;
+
+        __DSB();
+        __WFI();
+        __ISB();
     }
 }

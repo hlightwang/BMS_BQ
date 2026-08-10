@@ -1,5 +1,6 @@
 #include "bms_monitor.h"
 #include "bms_fault.h"
+#include "bms_power.h"
 
 #define BMS_DBG_TAG "Monitor"
 
@@ -12,17 +13,24 @@ BMS_GlobalParamTypedef BMS_GlobalParam =
     .Balance = BMS_STATE_DISABLE,
 };
 
-// 采样周期宏定义 单位ms
+/*正常模式采样周期 单位ms*/
 #define UADATA_CELL_VOLTAGE_SAMPLE_PERIOD    250   // 单体电压采样周期
 #define UADATA_BATTERY_VOLTAGE_SAMPLE_PERIOD 250   // 电池总电压采样周期
 #define UADATA_OUTPUT_CURRENT_SAMPLE_PERIOD  250   // 输出回路电流采样周期
 #define UADATA_TEMPERATURE_SAMPLE_PERIOD     2000  // 温度采样周期
 #define BMS_MONITOR_TASK_PERIOD_MS           100u   // 电池监控任务周期
+/* 睡眠模式采样周期 */
+#define BMS_SLEEP_CELL_SAMPLE_PERIOD_MS       2000u
+#define BMS_SLEEP_BATTERY_SAMPLE_PERIOD_MS    2000u
+#define BMS_SLEEP_CURRENT_SAMPLE_PERIOD_MS    2000u
+#define BMS_SLEEP_TEMPERATURE_PERIOD_MS       5000u
 
 #define BMS_MODE_ENTER_CURRENT_A             0.010f //超过10mA：确认进入充电或放电
 #define BMS_MODE_EXIT_CURRENT_A              0.005f //低于5mA：确认进入待机
 #define BMS_MODE_CONFIRM_COUNT               5u     //5～10mA：保持上一次模式，避免来回抖动
                                                     //连续5次确认：5 × 100ms = 500ms
+
+
 // 采样计时计数器
 static uint32_t count_cell_voltage = 0;
 static uint32_t count_battery_voltage = 0;
@@ -90,32 +98,51 @@ void BMS_BatteryMonitorTaskEntry(void *pvParameters)
 // 更新电池数据采样周期
 static void BMS_MonitorBattery(void)
 {
-    // 单体电压采样计时
-    count_cell_voltage += BMS_MONITOR_TASK_PERIOD_MS;  // 任务周期为1000ms
-    if(count_cell_voltage >= UADATA_CELL_VOLTAGE_SAMPLE_PERIOD)
+    uint32_t cellPeriod;
+    uint32_t batteryPeriod;
+    uint32_t currentPeriod;
+    uint32_t temperaturePeriod;
+    //1:识别采样周期
+    if(BMS_PowerIsLightSleep())
     {
-        count_cell_voltage = 0;
+        cellPeriod = BMS_SLEEP_CELL_SAMPLE_PERIOD_MS;
+        batteryPeriod = BMS_SLEEP_BATTERY_SAMPLE_PERIOD_MS;
+        currentPeriod = BMS_SLEEP_CURRENT_SAMPLE_PERIOD_MS;
+        temperaturePeriod = BMS_SLEEP_TEMPERATURE_PERIOD_MS;
+    }
+    else
+    {
+        cellPeriod = UADATA_CELL_VOLTAGE_SAMPLE_PERIOD;
+        batteryPeriod = UADATA_BATTERY_VOLTAGE_SAMPLE_PERIOD;
+        currentPeriod = UADATA_OUTPUT_CURRENT_SAMPLE_PERIOD;
+        temperaturePeriod = UADATA_TEMPERATURE_SAMPLE_PERIOD;
+    }
+    // 单体电压采样计时
+    count_cell_voltage  += BMS_MONITOR_TASK_PERIOD_MS;  // 任务周期为100ms
+    if(count_cell_voltage  >= cellPeriod)
+    {
+        count_cell_voltage  = 0;
         BMS_HAL_MonitorGetAllCellVoltage();
     }
     // 电池总电压采样计时
-    count_battery_voltage += BMS_MONITOR_TASK_PERIOD_MS;
-    if(count_battery_voltage >= UADATA_BATTERY_VOLTAGE_SAMPLE_PERIOD)
+    count_battery_voltage  += BMS_MONITOR_TASK_PERIOD_MS;
+    if(count_battery_voltage  >= batteryPeriod)
     {
-        count_battery_voltage = 0;
+        count_battery_voltage  = 0;
         BMS_HAL_MonitorGetBatteryVoltage();
     }
     // 输出电流采样计时
-    count_output_current += BMS_MONITOR_TASK_PERIOD_MS;
-    if(count_output_current >= UADATA_OUTPUT_CURRENT_SAMPLE_PERIOD)
+    count_output_current  += BMS_MONITOR_TASK_PERIOD_MS;
+    if(count_output_current  >= currentPeriod)
     {
-        count_output_current = 0;
+        count_output_current  = 0;
         BMS_HAL_MonitorGetOutputCurrent();
     }
     // 温度采样计时
-    count_temperature += BMS_MONITOR_TASK_PERIOD_MS;
-    if(count_temperature >= UADATA_TEMPERATURE_SAMPLE_PERIOD)
+    count_temperature  += BMS_MONITOR_TASK_PERIOD_MS;
+    if(count_temperature  >= temperaturePeriod)
     {
-        count_temperature = 0;
+        count_temperature  = 0;
         BMS_HAL_MonitorGetTemperature();
     }
 
@@ -142,8 +169,11 @@ static void BMS_MonitorBattery(void)
 static void BMS_MonitorSysMode(void)
 {
     static BMS_SysModeTypedef SysModeFlag = BMS_MODE_NULL;
-
-    if(BMS_GlobalParam.Charge == BMS_STATE_ENABLE && BMS_GlobalParam.Discharge == BMS_STATE_DISABLE)
+    if(BMS_PowerIsLightSleep())
+    {
+        BMS_GlobalParam.SysMode = BMS_MODE_SLEEP;
+    }
+    else if(BMS_GlobalParam.Charge == BMS_STATE_ENABLE && BMS_GlobalParam.Discharge == BMS_STATE_DISABLE)
     {
         BMS_GlobalParam.SysMode = BMS_MODE_CHARGE;
     }
@@ -169,6 +199,10 @@ static void BMS_MonitorSysMode(void)
             BMS_INFO("系统模式切换为放电模式");
         else if(SysModeFlag == BMS_MODE_STANDBY)
             BMS_INFO("系统模式切换为待机模式");
+        else if(SysModeFlag == BMS_MODE_SLEEP)
+        {
+        BMS_INFO("系统模式切换为轻睡模式");
+        }
         else
             BMS_ERROR("未知系统模式");
     }

@@ -5,6 +5,7 @@
 #include "bms_analysis.h"
 #include "bms_energy.h"
 #include "bms_fault.h"
+#include "bms_power.h"
 
 extern BMS_AnalysisDataTypedef BMS_AnalysisData;
 extern BMS_EnergyDataTypedef   BMS_EnergyData;
@@ -48,7 +49,7 @@ extern uint32_t Count;
 #define BMS_FRAME_CMD       0x01u
 #define BMS_FRAME_END1      0x0Du
 #define BMS_FRAME_END2      0x0Au
-#define BMS_DATA_LEN        54u
+#define BMS_DATA_LEN        55u
 #define BMS_FRAME_LEN       (BMS_DATA_LEN + 7u)
 
 void BMS_INFO_SendData(void)
@@ -155,6 +156,10 @@ void BMS_INFO_SendData(void)
     d[51] = (uint8_t)((faultStatus.TotalCrcErrors >> 8u) & 0xFFu);
     d[52] = (uint8_t)((faultStatus.TotalCrcErrors >> 16u) & 0xFFu);
     d[53] = (uint8_t)((faultStatus.TotalCrcErrors >> 24u) & 0xFFu);
+
+    //0-RUN,1-正在进入轻睡,2-LIGHT_SLEEP,3-正在唤醒
+    d[54] = (uint8_t)BMS_PowerGetState();
+    
 
     /* XOR checksum over all data bytes */
     for (i = 0; i < BMS_DATA_LEN; i++)

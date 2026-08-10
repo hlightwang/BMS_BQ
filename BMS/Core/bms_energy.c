@@ -12,7 +12,7 @@ static BQ769X0_ResultTypedef BMS_EnergyStopBalance(void);
 static bool BMS_BlanceStartTimer(uint32_t sec);
 static BQ769X0_ResultTypedef BMS_EnergyFinishBalanceCycle(void);
 
-volatile uint8_t ReceiveUartFlag = 0;
+volatile BMS_UartCommandTypedef  BMS_UartCommand  = BMS_UART_CMD_NONE;
 volatile bool BalanceTimmeFlag = false;
 static uint32_t BalanceVoltRiseTime = 0;
 
@@ -118,11 +118,17 @@ static void BMS_EnergyModeManage(void)
     BMS_FaultStatusTypedef faultStatus = {0};
     BMS_FaultBitmapTypedef clearableFaults;
 
-    if(ReceiveUartFlag != 0) //收到控制指令
+    if(BMS_UartCommand != 0) //收到控制指令
     {
-        switch (ReceiveUartFlag)
+        switch (BMS_UartCommand)
         {
-            case 1: //开启放电
+            case BMS_UART_CMD_DSG_ON: //开启放电
+                if(BMS_PowerIsLightSleep())
+                {
+                    BMS_INFO("当前模式为轻睡模式，不能开启放电");
+                    BMS_UartCommand = BMS_UART_CMD_NONE;
+                    break;
+                }
                 if(BMS_GlobalParam.Charge == BMS_STATE_DISABLE && BMS_GlobalParam.Discharge == BMS_STATE_DISABLE)
                 {
                     
@@ -136,24 +142,24 @@ static void BMS_EnergyModeManage(void)
                     {
                         BMS_ERROR("开启放电失败，错误码: %d", (int)result);
                     }
-                    ReceiveUartFlag = 0;
+                    BMS_UartCommand = BMS_UART_CMD_NONE;
                     break;
                 }
                 else if(BMS_GlobalParam.Charge == BMS_STATE_ENABLE)
                 {
                     BMS_INFO("当前模式为充电模式，不能开启放电");
                     BMS_INFO("请先关闭充电");
-                    ReceiveUartFlag = 0;
+                    BMS_UartCommand = BMS_UART_CMD_NONE;
                     break;
                 }
                 else if (BMS_GlobalParam.Discharge == BMS_STATE_ENABLE)
                 {
                     BMS_INFO("当前已经在放电模式");
-                    ReceiveUartFlag = 0;
+                    BMS_UartCommand = BMS_UART_CMD_NONE;
                     break;
                 }
                 break;
-            case 2: //关闭放电
+            case BMS_UART_CMD_DSG_OFF: //关闭放电
                 if(BMS_GlobalParam.Charge == BMS_STATE_DISABLE && BMS_GlobalParam.Discharge == BMS_STATE_ENABLE)
                 {
                     result = BMS_FaultRequestMos(
@@ -168,24 +174,30 @@ static void BMS_EnergyModeManage(void)
                     {
                         BMS_ERROR("关闭放电失败，错误码: %d", (int)result);
                     }
-                    ReceiveUartFlag = 0;
+                    BMS_UartCommand = BMS_UART_CMD_NONE;
                     break;
                 }
                 else if(BMS_GlobalParam.Charge == BMS_STATE_ENABLE)
                 {
                     BMS_INFO("当前模式为充电模式，不能关闭放电");
                     BMS_INFO("请先关闭充电");
-                    ReceiveUartFlag = 0;
+                    BMS_UartCommand = BMS_UART_CMD_NONE;
                     break;
                 }
                 else if (BMS_GlobalParam.Discharge == BMS_STATE_DISABLE)
                 {
                     BMS_INFO("当前放电模式已关闭");
-                    ReceiveUartFlag = 0;
+                    BMS_UartCommand = BMS_UART_CMD_NONE;
                     break;
                 }
                 break;
-            case 3: //开启充电
+            case BMS_UART_CMD_CHG_ON: //开启充电
+                if(BMS_PowerIsLightSleep())
+                {
+                    BMS_INFO("当前模式为轻睡模式，不能开启充电");
+                    BMS_UartCommand = BMS_UART_CMD_NONE;
+                    break;
+                }
                 if(BMS_GlobalParam.Charge == BMS_STATE_DISABLE && BMS_GlobalParam.Discharge == BMS_STATE_DISABLE)
                 {
                     result = BMS_FaultRequestMos(BMS_MOS_CHANNEL_CHARGE,BMS_STATE_ENABLE);
@@ -198,24 +210,24 @@ static void BMS_EnergyModeManage(void)
                     {
                         BMS_ERROR("开启充电失败，错误码: %d", (int)result);
                     }
-                    ReceiveUartFlag = 0;
+                    BMS_UartCommand = BMS_UART_CMD_NONE;
                     break;
                 }
                 else if(BMS_GlobalParam.Discharge == BMS_STATE_ENABLE)
                 {
                     BMS_INFO("当前模式为放电模式，不能开启充电");
                     BMS_INFO("请先关闭放电");
-                    ReceiveUartFlag = 0;
+                    BMS_UartCommand = BMS_UART_CMD_NONE;
                     break;
                 }
                 else if (BMS_GlobalParam.Charge == BMS_STATE_ENABLE)
                 {
                     BMS_INFO("当前已经在充电模式");
-                    ReceiveUartFlag = 0;
+                    BMS_UartCommand = BMS_UART_CMD_NONE;
                     break;
                 }
                 break;
-            case 4: //关闭充电
+            case BMS_UART_CMD_CHG_OFF: //关闭充电
                 if(BMS_GlobalParam.Charge == BMS_STATE_ENABLE && BMS_GlobalParam.Discharge == BMS_STATE_DISABLE)
                 {
                     // BMS_GlobalParam.Charge = BMS_STATE_DISABLE;
@@ -233,28 +245,34 @@ static void BMS_EnergyModeManage(void)
                     {
                         BMS_ERROR("关闭充电失败，错误码: %d", (int)result);
                     }
-                    ReceiveUartFlag = 0;
+                    BMS_UartCommand = BMS_UART_CMD_NONE;
                     break;
                 }
                 else if(BMS_GlobalParam.Discharge == BMS_STATE_ENABLE)
                 {
                     BMS_INFO("当前模式为放电模式，不能关闭充电");
                     BMS_INFO("请先关闭放电");
-                    ReceiveUartFlag = 0;
+                    BMS_UartCommand = BMS_UART_CMD_NONE;
                     break;
                 }
                 else if (BMS_GlobalParam.Charge == BMS_STATE_DISABLE)
                 {
                     BMS_INFO("当前充电模式已关闭");
-                    ReceiveUartFlag = 0;
+                    BMS_UartCommand = BMS_UART_CMD_NONE;
                     break;
                 }
                 break;
-            case 5: //开启均衡
+            case BMS_UART_CMD_BALANCE_ON: //开启均衡
+                if(BMS_PowerIsLightSleep())
+                {
+                    BMS_INFO("当前模式为轻睡模式，不能开启均衡");
+                    BMS_UartCommand = BMS_UART_CMD_NONE;
+                    break;
+                }
                 if(BMS_FaultIsBalanceAllowed() == false)
                 {
                     BMS_INFO("当前存在故障，不能开启均衡");
-                    ReceiveUartFlag = 0;
+                    BMS_UartCommand = BMS_UART_CMD_NONE;
                     break;
                 }
 
@@ -262,15 +280,15 @@ static void BMS_EnergyModeManage(void)
                 {
                     BMS_INFO("当前模式为放电模式，不能开启均衡");
                     BMS_INFO("请先关闭放电");
-                    ReceiveUartFlag  = 0;
+                    BMS_UartCommand = BMS_UART_CMD_NONE;
                     break;
                 }
 
                 BMS_GlobalParam.Balance = BMS_STATE_ENABLE;
-                ReceiveUartFlag = 0;
+                BMS_UartCommand = BMS_UART_CMD_NONE;
                 BMS_INFO("开启均衡");
                 break;
-            case 6: //关闭均衡
+            case BMS_UART_CMD_BALANCE_OFF: //关闭均衡
                 balanceResult = BMS_EnergyStopBalance();
                 if(balanceResult == BQ_RESULT_OK)
                 {
@@ -281,19 +299,19 @@ static void BMS_EnergyModeManage(void)
                     BMS_ERROR("关闭均衡失败，错误码: %d", (int)balanceResult);
                     BMS_FaultReportBalanceFailure(balanceResult);
                 }
-                ReceiveUartFlag = 0;
+                BMS_UartCommand = BMS_UART_CMD_NONE;
                 break;
-            case 7: //人工请求清除SCD
+            case BMS_UART_CMD_CLEAR_SCD: //人工请求清除SCD
                 BMS_FaultRequestClear(BMS_FAULT_AFE_SCD);
-                ReceiveUartFlag = 0;
+                BMS_UartCommand = BMS_UART_CMD_NONE;
                 BMS_INFO("已提交SCD清除请求");
                 break;
-            case 8: //人工请求清除OVRD_ALERT
+            case BMS_UART_CMD_CLEAR_OVRD: //人工请求清除OVRD_ALERT
                 BMS_FaultRequestClear(BMS_FAULT_AFE_OVRD_ALERT);
-                ReceiveUartFlag = 0;
+                BMS_UartCommand = BMS_UART_CMD_NONE;
                 BMS_INFO("已提交OVRD_ALERT清除请求");
                 break;
-            case 9: //清除已经不活动的历史锁存故障
+            case BMS_UART_CMD_CLEAR_HISTORY: //清除已经不活动的历史锁存故障
                 BMS_FaultGetStatus(&faultStatus);
                 clearableFaults = faultStatus.LatchedFaults &
                                   ~faultStatus.ActiveFaults;
@@ -306,11 +324,34 @@ static void BMS_EnergyModeManage(void)
                 {
                     BMS_INFO("当前没有可清除的历史故障");
                 }
-                ReceiveUartFlag = 0;
+                BMS_UartCommand = BMS_UART_CMD_NONE;
                 break;
+            case BMS_UART_CMD_LIGHT_SLEEP: //进入低功耗模式
+            {
+                BMS_PowerResultTypedef powerResult;
+                powerResult = BMS_PowerEnterLightSleep();
+                if((powerResult != BMS_POWER_RESULT_OK) && (powerResult != BMS_POWER_RESULT_ALREADY))
+                {
+                    BMS_ERROR("进入轻睡失败，错误码: %d", (int)powerResult);
+                }
+                BMS_UartCommand = BMS_UART_CMD_NONE;
+                break;
+            }
+            case BMS_UART_CMD_WAKE:
+            {
+                BMS_PowerResultTypedef powerResult;
+                powerResult = BMS_PowerExitLightSleep();
+                if((powerResult != BMS_POWER_RESULT_OK) && (powerResult != BMS_POWER_RESULT_ALREADY))
+                {
+                    BMS_ERROR("退出轻睡失败，错误码: %d", (int)powerResult);
+                }
+                BMS_UartCommand = BMS_UART_CMD_NONE;
+                break;
+            }
+
             default:
                 BMS_INFO("未知指令");
-                ReceiveUartFlag = 0;
+                BMS_UartCommand = BMS_UART_CMD_NONE;
                 break;
         }
     }

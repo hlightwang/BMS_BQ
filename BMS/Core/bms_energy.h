@@ -7,20 +7,39 @@
 #include "task.h"
 #include "inf_BQ769_BSP.h"
 #include "timers.h"
+#include "bms_power.h"
 
 typedef struct
 {
-	float SocStopChg;			// åœæ­¢å……ç”µSOCé˜ˆå€¼
-	float SocStartChg;			// å…è®¸å……ç”µSOCé˜ˆå€¼
-	float SocStopDsg;			// åœæ­¢æ”¾ç”µSOCé˜ˆå€¼
-	float SocStartDsg;			// å…è®¸æ”¾ç”µSOCé˜ˆå€¼
+	float SocStopChg;			// Í£Ö¹³äµçSOCãĞÖµ
+	float SocStartChg;			// ÔÊĞí³äµçSOCãĞÖµ
+	float SocStopDsg;			// Í£Ö¹·ÅµçSOCãĞÖµ
+	float SocStartDsg;			// ÔÊĞí·ÅµçSOCãĞÖµ
 
-	float BalanceStartVoltage;	// å‡è¡¡å¯åŠ¨å•ä½“ç”µå‹(V)
-	float BalanceDiffeVoltage;	// å‡è¡¡å‹å·®é˜ˆå€¼(V)
-	uint32_t BalanceCycleTime;	// å•æ¬¡å‡è¡¡æ—¶é•¿(s)
-	BQ769X0_CellIndexTypedef BalanceRecord;	// å‡è¡¡è®°å½•ï¼Œæ ‡è®°å¼€å¯å‡è¡¡çš„å•ä½“ä½æ©ç 
+	float BalanceStartVoltage;	// ¾ùºâÆô¶¯µ¥ÌåµçÑ¹(V)
+	float BalanceDiffeVoltage;	// ¾ùºâÑ¹²îãĞÖµ(V)
+	uint32_t BalanceCycleTime;	// µ¥´Î¾ùºâÊ±³¤(s)
+	BQ769X0_CellIndexTypedef BalanceRecord;	// ¾ùºâ¼ÇÂ¼£¬±ê¼Ç¿ªÆô¾ùºâµÄµ¥ÌåÎ»ÑÚÂë
 
 }BMS_EnergyDataTypedef;
+
+typedef enum
+{
+    BMS_UART_CMD_NONE = 0,
+    BMS_UART_CMD_DSG_ON = 1,
+    BMS_UART_CMD_DSG_OFF = 2,
+    BMS_UART_CMD_CHG_ON = 3,
+    BMS_UART_CMD_CHG_OFF = 4,
+    BMS_UART_CMD_BALANCE_ON = 5,
+    BMS_UART_CMD_BALANCE_OFF = 6,
+    BMS_UART_CMD_CLEAR_SCD = 7,
+    BMS_UART_CMD_CLEAR_OVRD = 8,
+    BMS_UART_CMD_CLEAR_HISTORY = 9,
+    BMS_UART_CMD_LIGHT_SLEEP = 10,
+    BMS_UART_CMD_WAKE = 11	
+}BMS_UartCommandTypedef;
+
+extern volatile BMS_UartCommandTypedef BMS_UartCommand;
 
 extern BMS_EnergyDataTypedef BMS_EnergyData;
 
