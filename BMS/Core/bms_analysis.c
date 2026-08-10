@@ -5,11 +5,16 @@
 /* SOC 积分参数 */
 #define BMS_SOC_CURRENT_OFFSET_A  0.0f      /* 电流偏移校准(A) */
 #define BMS_SOC_CURRENT_DEADBAND_A  0.002f  /* 电流死区(A) */
-
+/* SOC计算保护 */
+#define BMS_SOC_MAX_DT_SEC  0.5f  /* 允许一次积分使用的最大时间间隔 */
+#define BMS_SOC_MAX_DELTA_PERCENT   0.1f  /* 允许单次任务周期产生的最大SOC变化 */
+/* 极化消除时间 */
+#define BMS_SOC_POLARIZATION_TIME_SEC 5.0f
 BMS_AnalysisDataTypedef BMS_AnalysisData =
 {
     .CapacityRatedInit = BMS_BATTERY_CAPACITY_MA,
     .CapacityRatedChange = BMS_BATTERY_CAPACITY_MA,
+    .SocMode    =   BMS_SOC_MODE_OCV,
 };
 
 static void BMS_AnalysisSimple(void);
@@ -20,11 +25,18 @@ static void BMS_AnalysisOcvToSoc(void);
 static void BMS_AnalysisTempCal(void);
 static void BMS_AnalysisAHToSOC(float dt_sec);
 
-uint32_t Count = 0;
+
+//uint32_t Count = 0;
+/*
+* 第一次进入安时积分，
+* 使用最新OCV结果初始化积分起点。
+*/
 bool Flag = 0;
 
 float  CapRate= 0.0;
 float  SocRate = 0.0;
+
+float PolarizationTimeSec = 400.0f;//极化电压恢复时间计数，初始化为400是为了防止上电进入极化消除时间判断成立的条件
 
 /**
  * @brief 数据分析任务入口
@@ -116,39 +128,60 @@ static void BMS_AnalysisCalCap(void)
 }
 
 /**
- * @brief SOC计算调度
- * @note 前期依靠开路电压测量OC；定时之后切换为安时积分SOC
+ * @brief 根据系统工作模式调度SOC估算方法
+ * @note 充放电状态使用安时积分
+ * @note 进入待机后先等待极化消除，随后允许OCV校准
  */
 static void BMS_AnalysisSocCheck(float dt_sec)
 {
-    Count++;
-    if(Count > 200)
+    switch (BMS_GlobalParam.SysMode)
     {
-        /*
-         * 第一次进入安时积分，
-         * 使用最新OCV结果初始化积分起点。
-         */
-        if(Flag == false)
+        case BMS_MODE_CHARGE:
+        case BMS_MODE_DISCHARGE:
         {
-            BMS_AnalysisData.CapacityRemainMAh = BMS_AnalysisData.CapacityRatedInit * BMS_AnalysisData.SOCOcv / 100.0f;
-            BMS_AnalysisData.SOCAh = BMS_AnalysisData.SOCOcv;
-            Flag = true;
+            /* 工作状态使用安时积分 */
+            BMS_AnalysisData.SocMode = BMS_SOC_MODE_AH;
+            if(PolarizationTimeSec != 0.0f) PolarizationTimeSec = 0.0f;
+            if(Flag == false)
+            {
+                BMS_AnalysisData.CapacityRemainMAh = BMS_AnalysisData.CapacityRatedInit * BMS_AnalysisData.SOCOcv / 100.0f;
+                BMS_AnalysisData.SOCAh = BMS_AnalysisData.SOCOcv;
+                Flag = true;
+            }
+            BMS_AnalysisAHToSOC(dt_sec);
+            break;
         }
-        BMS_AnalysisAHToSOC(dt_sec);
-        BMS_INFO("安时积分SOC:%.4f",BMS_AnalysisData.SOCAh);
-    }
-    else
-    {
-        BMS_AnalysisOcvToSoc();
-        BMS_INFO("开路电压OC:%.4f",BMS_AnalysisData.SOCOcv);
-        /*
-         * 如果此前运行过安时积分，
-         * 下一次进入安时积分时重新使用OCV初始化。
-         */
-        if(Flag == true)
+        case BMS_MODE_STANDBY:
         {
-            Flag = false;
+            PolarizationTimeSec += dt_sec;
+            if(PolarizationTimeSec < BMS_SOC_POLARIZATION_TIME_SEC)
+            {
+                /*
+                 * 刚进入待机，电压尚未稳定。
+                 * 保持安时积分结果，不执行OCV。
+                 */    
+                BMS_AnalysisData.SocMode = BMS_SOC_MODE_POLARIZTION;
+                BMS_AnalysisAHToSOC(dt_sec);          
+            }
+            else
+            {
+
+                /* 静置时间满足或者上电初始化为待机，允许OCV校准 */
+                BMS_AnalysisData.SocMode = BMS_SOC_MODE_OCV;
+                /* 消除第一次进入安时积分校验剩余容量的标志位 */
+                if(Flag == true) Flag = false;
+                BMS_AnalysisOcvToSoc();
+
+            }
+            break;
         }
+        case BMS_MODE_SLEEP:
+        {
+            /* 待完善 */
+            break;
+        }
+        default:
+            break;
     }
 
     //BMS_INFO("剩余容量%.4fAH",BMS_AnalysisData.CapacityRemain);
@@ -191,6 +224,20 @@ static void BMS_AnalysisAHToSOC(float dt_sec)
 {
     float correctedCurrentA;
     float deltaSoc; //表示本次任务周期产生的SOC变化量。
+/* 时间间隔异常保护：
+* 正常任务周期约0.1秒。
+* 时间间隔异常时，当前电流不能代表整个间隔，
+* 因此跳过本次积分。
+*
+dt_sec != dt_sec  → NaN
+dt_sec <= 0       → 时间无效
+dt_sec > 0.5秒    → 调度间隔异常
+*/    
+    if((dt_sec != dt_sec) || (dt_sec <= 0.0f) || (dt_sec > BMS_SOC_MAX_DT_SEC))
+    {
+        BMS_ERROR("SOC积分时间间隔异常:%.4fs",dt_sec);
+        return;
+    }
     //电流偏移补偿
     correctedCurrentA = BMS_MonitorData.OutputCurrent - BMS_SOC_CURRENT_OFFSET_A;
     //电流死区过滤
@@ -208,12 +255,20 @@ static void BMS_AnalysisAHToSOC(float dt_sec)
 
     //容量变化量(mAh)，由本次采样周期内的实际电流积分得出
     CapRate = (correctedCurrentA * 1000.0f) * dt_sec/3600.0f;
-    //避免后面出现除0
-    if(BMS_AnalysisData.CapacityRatedChange <= 0.0f)
+/* SOC变化量异常保护：
+NaN
+等于0
+小于0
+超过初始额定容量
+*/
+    if((BMS_AnalysisData.CapacityRatedChange != BMS_AnalysisData.CapacityRatedChange) 
+        || ( BMS_AnalysisData.CapacityRatedChange <= 0.0f) 
+        || (BMS_AnalysisData.CapacityRatedChange > BMS_AnalysisData.CapacityRatedInit))
     {
-        BMS_ERROR("容量值为零，无法计算SOC");
+        BMS_ERROR("容量变化量异常:%.4fmAh",BMS_AnalysisData.CapacityRatedChange);
         return;
-    }
+    }                                                   
+
 /*逻辑：
  * 温度下降
    ↓
@@ -230,6 +285,12 @@ SOC不会立刻从50%跳到其他值
  */
     //计算本周期SOC变化量
     deltaSoc = CapRate / BMS_AnalysisData.CapacityRatedChange * 100.0f;
+    /* deltaSoc异常保护 */
+    if((deltaSoc != deltaSoc) || (deltaSoc > BMS_SOC_MAX_DELTA_PERCENT) || (deltaSoc < -BMS_SOC_MAX_DELTA_PERCENT))
+    {
+        BMS_ERROR("SOC单周期变化异常:%.4f%%",deltaSoc);
+        return;
+    }
     //计算SOC变化速率 %/s
     SocRate = correctedCurrentA * 1000.0f / 3600.0f / BMS_AnalysisData.CapacityRatedChange  * 100.0f;
 
@@ -245,7 +306,7 @@ SOC不会立刻从50%跳到其他值
     //SOC变化量累加
     BMS_AnalysisData.SOCAh += deltaSoc;
 
-    //容量上下限钳位
+    //积分容量上下限钳位
     if(BMS_AnalysisData.CapacityRemainMAh > BMS_AnalysisData.CapacityRatedInit)
     {
         BMS_AnalysisData.CapacityRemainMAh = BMS_AnalysisData.CapacityRatedInit;
@@ -254,7 +315,7 @@ SOC不会立刻从50%跳到其他值
     {
         BMS_AnalysisData.CapacityRemainMAh = 0.0f;
     }
-    //SOC上下限钳位
+    //积分SOC上下限钳位
     if(BMS_AnalysisData.SOCAh > 100.0f)
     {
         BMS_AnalysisData.SOCAh = 100.0f;

@@ -22,6 +22,7 @@
 ### SOC与数据分析
 
 - [Analysis任务与SOC安时积分优化笔记](../MDK-ARM/docs/2026-07-28_BMS-V3.1-Analysis任务与SOC安时积分优化笔记.md)：100ms任务时间基准和安时积分。
+- [SOC估算优化与模式调度阶段总结](../MDK-ARM/docs/2026-08-10_BMS-V3.1-SOC估算优化与模式调度阶段总结.md)：Monitor采样数据统一、OCV与安时积分拆分、温度容量修正、系统模式识别和极化等待完整回忆。
 - [SOC估算策略](decisions/ADR-0002-soc-strategy.md)：SOC算法选择及设计决策。
 
 ### 被动均衡

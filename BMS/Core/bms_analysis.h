@@ -8,6 +8,13 @@
 #include "Common_debug.h"
 #include "bms_fault.h"
 
+typedef enum
+{
+    BMS_SOC_MODE_OCV = 0,  /* 开路电压法 */
+    BMS_SOC_MODE_AH = 1,   /* 安时积分法 */
+    BMS_SOC_MODE_POLARIZTION = 2, /* 极化电压法 */
+} BMS_SocModeTypedef ;
+
 typedef struct
 {
 	// 以下数值通过程序运算得到
@@ -36,6 +43,8 @@ typedef struct
 	float CapacityRemainMAh;		// 电池剩余容量(mAh)	// 通过一段时间充放电电流积分计算
 	float CapacityRatedInit;	// 电池额定容量(mAh)  	// 初始化容量	
 	float CapacityRatedChange;	// 电池实时容量，随着温度变化而变化，单位mAh
+
+	BMS_SocModeTypedef SocMode;	// 当前SOC计算模式
 }BMS_AnalysisDataTypedef;
 
 extern BMS_AnalysisDataTypedef BMS_AnalysisData;

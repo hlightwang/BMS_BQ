@@ -76,7 +76,6 @@ void BMS_INFO_SendData(void)
     /* d[2..16] = 15 bytes */
 
     /* SOC: uint16 x100, 0.01% */
-    uint8_t socMode = (Count > 200u) ? 1u : 0u;
     float socPercent = BMS_AnalysisData.SOC;
     if (socPercent < 0.0f)   socPercent = 0.0f;
     if (socPercent > 100.0f) socPercent = 100.0f;
@@ -106,7 +105,7 @@ void BMS_INFO_SendData(void)
     d[25] = (uint8_t)((uint16_t)temp >> 8u);
 
     /* SOC mode */
-    d[26] = socMode;
+    d[26] = (uint8_t)BMS_AnalysisData.SocMode;
 
     /* Fault status uses one mutex-protected snapshot for a coherent frame. */
     BMS_FaultGetStatus(&faultStatus);
