@@ -2,6 +2,7 @@
 #include "bms_fault.h"
 #include "bms_monitor.h"
 #include "bms_energy.h"
+#include "stm32f1xx_hal.h"   /* 需要用到 SysTick->VAL/LOAD、SCB->SCR、uwTick 这些符号 */
 
 /*
  * 轻度睡眠模块说明：
@@ -9,7 +10,7 @@
  * 2. BQ76920保持NORMAL模式，不进入SHIP模式；
  * 3. Fault任务和UART接收继续工作；
  * 4. Monitor、Analysis和Info任务根据本状态降低运行频率；
- * 5. FreeRTOS进入Idle任务后，由vApplicationIdleHook()执行普通Sleep WFI；
+ * 5. FreeRTOS进入Idle任务后，由Tickless(port.c的vPortSuppressTicksAndSleep)统一执行普通Sleep WFI；
  * 6. 进入轻睡前必须确认双MOS关闭，并停止所有电芯均衡。
  */
 static volatile BMS_PowerStateTypedef BMS_PowerState = BMS_POWER_RUN;
@@ -139,4 +140,84 @@ BMS_PowerResultTypedef BMS_PowerExitLightSleep(void)
     /* 步骤5：提交RUN状态，各任务随后自动恢复正常周期。 */
     BMS_PowerState = BMS_POWER_RUN;
     return BMS_POWER_RESULT_OK;
+}
+
+/* ========== FreeRTOS Tickless 睡眠回调实现 ==========
+ * 这两个函数不是普通任务函数，而是FreeRTOS内核在Idle任务里、
+ * 进入/退出低功耗睡眠时自动调用的"钩子"。
+ * 注意：它们运行在中断被屏蔽、调度器暂停的上下文里，
+ *       绝对不能调用任何FreeRTOS API，也不能阻塞等待。 */
+
+/**
+ * @brief 进入Tickless睡眠前的准备（每次入睡前执行一次）
+ * @param xExpectedIdleTime 内核预计空闲的tick数（本次没用，仅占位）
+ * @note  做两件事：
+ *        1. 清SLEEPDEEP——保证WFI只进普通Sleep，绝不进STOP/Standby；
+ *        2. 记录SysTick当前倒计数值，作为计算"实际睡了多久"的起点。
+ */
+void BMS_PowerPreSleepProcessing(uint32_t xExpectedIdleTime)
+{
+    (void)xExpectedIdleTime;   /* 参数暂时不用，加(void)防止编译告警 */
+
+    /* SLEEPDEEP=0 时WFI进入普通Sleep（CPU停、HCLK和外设继续跑）；
+     * 如果它是1，WFI会直接进STOP模式，SysTick停走、系统睡死。 */
+    SCB->SCR &= ~SCB_SCR_SLEEPDEEP_Msk;
+
+    __DSB();   /* 内存屏障：保证上面的寄存器修改在WFI执行前真正生效 */
+}
+
+/**
+ * @brief 退出Tickless睡眠后的时间补偿（每次睡醒后执行一次）
+ * @param xExpectedIdleTime 内核预期空闲tick数（本次没用，仅占位）
+ * @note  普通Sleep下HCLK不停，SysTick以72MHz继续倒计数，
+ *        所以"入睡时的值 - 现在的值"就是真实睡眠时长。
+ *        这段时间SysTick中断没发生，HAL_IncTick()没执行，
+ *        HAL的uwTick就落后于真实时间，必须在这里补回来。
+ */
+void BMS_PowerPostSleepProcessing(uint32_t xExpectedIdleTime)
+{
+    //计算一个FreeRTOS Tick需要经过多少个SysTick硬件计数。
+    //每个Tick包含的硬件计数数量
+    const uint32_t countsPerTick = (uint32_t)(configCPU_CLOCK_HZ / configTICK_RATE_HZ);
+    //本次Tickless睡眠期间，已经完整经过了多少个1 ms Tick。
+    uint32_t completeTicks;
+    //判断是不是SysTick到期唤醒
+    if((SCB->ICSR & SCB_ICSR_PENDSTSET_Msk) != 0u)
+    {
+        /*
+         * SysTick到期唤醒。
+         * POST返回后pending的SysTick_Handler还会调用一次HAL_IncTick()。
+         */     
+        //当前是否有一个等待处理的SysTick中断。
+        completeTicks  = xExpectedIdleTime - 1u;  
+    }
+    else
+    {
+        /* 外部中断提前唤醒，与port.c第620～624行保持相同算法。 */
+        //Tickless长周期计数器还剩多少计数
+        uint32_t decrementsLeft = SysTick->VAL;
+        //systick计划运行的全部计数 - 当前剩余计数 = 已经经过的计数
+        uint32_t completedCounts = xExpectedIdleTime * countsPerTick - decrementsLeft;
+        //换算成完整Tick
+        completeTicks = completedCounts / countsPerTick;
+        if(completeTicks >= xExpectedIdleTime)
+        {
+            completeTicks = xExpectedIdleTime - 1U;
+        }
+    }
+    /*补偿睡眠期间没有执行的：
+    HAL_IncTick();
+    确保以下HAL功能的时间仍然正确：
+    HAL_GetTick()
+    HAL超时判断
+    HAL延时
+    通信超时
+    基于HAL时间的业务代码
+    */
+    uwTick += completeTicks * (uint32_t)uwTickFreq;
+}
+
+uint32_t BMS_PowerFilterExpectedIdleTime(uint32_t expectedIdleTime)
+{
+    return BMS_PowerIsLightSleep() ? expectedIdleTime : 0u;
 }

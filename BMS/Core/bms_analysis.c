@@ -7,7 +7,7 @@
 #define BMS_SOC_CURRENT_OFFSET_A  0.0f      /* 电流偏移校准(A) */
 #define BMS_SOC_CURRENT_DEADBAND_A  0.002f  /* 电流死区(A) */
 /* SOC计算保护 */
-#define BMS_SOC_MAX_DT_SEC  0.5f  /* 允许一次积分使用的最大时间间隔 */
+#define BMS_SOC_MAX_DT_SEC  (BMS_PowerIsLightSleep() ? 1.5f : 0.5f)  /* 允许一次积分使用的最大时间间隔 */
 #define BMS_SOC_MAX_DELTA_PERCENT   0.1f  /* 允许单次任务周期产生的最大SOC变化 */
 /* 极化消除时间 */
 #define BMS_SOC_POLARIZATION_TIME_SEC 5.0f

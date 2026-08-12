@@ -41,4 +41,11 @@ BMS_PowerResultTypedef BMS_PowerEnterLightSleep(void);
 /* 请求退出轻睡。只恢复任务正常周期，不自动恢复MOS和均衡。 */
 BMS_PowerResultTypedef BMS_PowerExitLightSleep(void);
 
+/* ===== FreeRTOS Tickless 睡眠回调（由FreeRTOSConfig.h里的宏自动调用）===== */
+/* 进入Tickless睡眠前：只允许普通Sleep，并记录SysTick计数起点 */
+void BMS_PowerPreSleepProcessing(uint32_t xExpectedIdleTime);
+/* 退出Tickless睡眠后：把睡眠期间SysTick少走的计数补偿进HAL的uwTick */
+void BMS_PowerPostSleepProcessing(uint32_t xExpectedIdleTime);
+
+
 #endif

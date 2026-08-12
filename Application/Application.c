@@ -154,18 +154,12 @@ void BMS_InfoSendTaskEntry(void *pvParameters)
     }
 }
 
+//Rtos的Idle钩子函数。
+//Tickless方案下，空闲睡眠由内核port.c里的vPortSuppressTicksAndSleep()
+//统一处理（内部自己执行WFI并补偿tick），这里不需要做任何事。
+//如果保留原来的WFI，就会和Tickless形成"双重睡眠入口"，
+//每1ms照样被SysTick唤醒，Tickless白开。
 void vApplicationIdleHook(void)
 {
-    if(BMS_PowerIsLightSleep())
-    {
-        /*
-         * 清除SLEEPDEEP，保证只是普通Sleep，
-         * 不会进入STOP或Standby。
-         */        
-        SCB->SCR &= ~SCB_SCR_SLEEPDEEP_Msk;
-
-        __DSB();
-        __WFI();
-        __ISB();
-    }
 }
+
