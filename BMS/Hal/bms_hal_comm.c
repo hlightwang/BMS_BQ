@@ -12,7 +12,7 @@ extern BMS_GlobalParamTypedef BMS_GlobalParam;
 //7请求清除SCD
 //8请求清除OVRD_ALERT
 //9清除已经恢复的历史故障
-extern volatile uint8_t ReceiveUartFlag; //串口接收标志位，1执行对应动作，执行后置0
+extern volatile BMS_UartCommandTypedef BMS_UartCommand; //串口接收标志位，1执行对应动作，执行后置0
 /**
  * @brief  初始化BMS串口通信接收中断
  * @note   在 MX_USART1_UART_Init 初始化之后调用
@@ -47,31 +47,39 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
             // default:
             //     break;  // 无效指令直接忽略
             case '1':
-                ReceiveUartFlag = 1;
+                BMS_UartCommand = BMS_UART_CMD_DSG_ON;
                 break;
             case '2':
-                ReceiveUartFlag = 2;
+                BMS_UartCommand = BMS_UART_CMD_DSG_OFF;
                 break;
             case '3':
-                ReceiveUartFlag = 3;
+                BMS_UartCommand = BMS_UART_CMD_CHG_ON;
                 break;
             case '4':
-                ReceiveUartFlag = 4;
+                BMS_UartCommand = BMS_UART_CMD_CHG_OFF;
                 break;
             case '5':
-                ReceiveUartFlag = 5;
+                BMS_UartCommand = BMS_UART_CMD_BALANCE_ON;
                 break;
             case '6':
-                ReceiveUartFlag = 6;
+                BMS_UartCommand = BMS_UART_CMD_BALANCE_OFF;
                 break;
             case '7':
-                ReceiveUartFlag = 7;
+                BMS_UartCommand = BMS_UART_CMD_CLEAR_SCD;
                 break;
             case '8':
-                ReceiveUartFlag = 8;
+                BMS_UartCommand = BMS_UART_CMD_CLEAR_OVRD;
                 break;
             case '9':
-                ReceiveUartFlag = 9;
+                BMS_UartCommand = BMS_UART_CMD_CLEAR_HISTORY;
+                break;
+            case 'S':
+            case 's':
+                BMS_UartCommand = BMS_UART_CMD_LIGHT_SLEEP;
+                break;
+            case 'W':
+            case 'w':
+                BMS_UartCommand = BMS_UART_CMD_WAKE;
                 break;
             default:
                 break;

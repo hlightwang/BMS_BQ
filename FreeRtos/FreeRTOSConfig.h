@@ -41,6 +41,8 @@
 
 #define configUSE_PREEMPTION 1
 #define configUSE_IDLE_HOOK 0
+/* 打开FreeRTOS Tickless：空闲时CPU直接睡到最近任务到期或外部中断，不再每1ms被SysTick唤醒 */
+#define configUSE_TICKLESS_IDLE 1
 #define configUSE_TICK_HOOK 0
 #define configCPU_CLOCK_HZ ((unsigned long)72000000)
 #define configTICK_RATE_HZ ((TickType_t)1000)
@@ -87,4 +89,31 @@ standard names. */
 #define xPortPendSVHandler PendSV_Handler
 #define INCLUDE_xTaskGetSchedulerState 1
 
+/* ========== FreeRTOS Tickless（空闲低功耗）配置 ==========
+ * Tickless引擎在内核port.c里已经写好，这里只做两件事：
+ * 1. 定义"空闲多久才值得睡"的门槛；
+ * 2. 把入睡前/睡醒后两个应用回调挂进内核预留的钩子。
+ * 注意：这些宏会被port.c/tasks.c展开，所以函数原型必须写在这里。 */
+
+/* 系统空闲>=2个tick(2ms)才进入Tickless睡眠。1ms一个tick，默认值就是2。 */
+#define configEXPECTED_IDLE_TIME_BEFORE_SLEEP 2
+
+/* 声明两个回调函数（实现都在BMS/Core/bms_power.c里）。
+ * 参数类型用uint32_t：本文件被FreeRTOS.h包含时TickType_t还没定义，不能用它。 */
+void BMS_PowerPreSleepProcessing(uint32_t xExpectedIdleTime);
+void BMS_PowerPostSleepProcessing(uint32_t xExpectedIdleTime);
+
+uint32_t BMS_PowerFilterExpectedIdleTime(uint32_t expectedIdleTime);
+
+/* 内核每次入睡前自动调用：清SLEEPDEEP(保证只进普通Sleep) + 记录SysTick计数起点 */
+#define configPRE_SLEEP_PROCESSING(x)   BMS_PowerPreSleepProcessing((uint32_t)(x))
+/* 内核每次睡醒后自动调用：把睡眠期间HAL时间少走的部分补回uwTick */
+#define configPOST_SLEEP_PROCESSING(x)  BMS_PowerPostSleepProcessing((uint32_t)(x))
+
+#define configPRE_SUPPRESS_TICKS_AND_SLEEP_PROCESSING(x) \
+    do                                                              \
+    {                                                               \
+        (x) = BMS_PowerFilterExpectedIdleTime((uint32_t)(x));       \
+    }                                                               \
+    while(0)
 #endif /* FREERTOS_CONFIG_H */

@@ -1,7 +1,7 @@
 #include "Application.h"
 #include "bms_info.h"
 #include "bms_fault.h"
-
+#include "bms_power.h"
 
 // 电池SOC
 float bat_soc = 0;
@@ -140,10 +140,26 @@ void Soc_task(void *pvParameters)
 
 void BMS_InfoSendTaskEntry(void *pvParameters)
 {
-    vTaskDelay(2000);  /* wait for other tasks to finish init */
+    uint32_t periodMs;
+
+    (void)pvParameters;
+
+    // 等待其他任务初始化完成
+    vTaskDelay(pdMS_TO_TICKS(2000u));  
     while (1)
     {
         BMS_INFO_SendData();
-        vTaskDelay(500);  /* send every 500ms, adjust as needed */
+        periodMs = BMS_PowerIsLightSleep() ? 5000u : 500u;
+        vTaskDelay(pdMS_TO_TICKS(periodMs));  
     }
 }
+
+//Rtos的Idle钩子函数。
+//Tickless方案下，空闲睡眠由内核port.c里的vPortSuppressTicksAndSleep()
+//统一处理（内部自己执行WFI并补偿tick），这里不需要做任何事。
+//如果保留原来的WFI，就会和Tickless形成"双重睡眠入口"，
+//每1ms照样被SysTick唤醒，Tickless白开。
+void vApplicationIdleHook(void)
+{
+}
+
