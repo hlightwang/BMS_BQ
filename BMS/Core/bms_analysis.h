@@ -8,6 +8,7 @@
 #include "Common_debug.h"
 #include "bms_fault.h"
 
+
 typedef enum
 {
     BMS_SOC_MODE_OCV = 0,  /* 开路电压法 */
